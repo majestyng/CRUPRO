@@ -81,20 +81,20 @@ export function qrDataUrl(text) {
 }
 
 export function cardFrontHtml(d) {
-  const field = (x, y, text, size = "3.2cqw", extra = "") =>
+  const field = (x, y, text, size = "3.05cqw", extra = "") =>
     `<span class="cv" style="left:${x};top:${y};font-size:${size};${extra}">${esc(text)}</span>`;
   return `
     <div class="card card-front">
       <img class="bg" src="/idcard/templates/front-template.jpeg" alt="">
-      ${field("28.4%", "36.8%", d.surname, "3.2cqw", "max-width:44%")}
-      ${field("28.7%", "49.5%", d.otherNames, "3.2cqw", "max-width:44%")}
-      ${field("28.4%", "60.2%", d.staffNumber)}
-      ${field("28.4%", "70.2%", d.designation, "3cqw", "max-width:44%")}
-      ${field("28.4%", "82.8%", d.department, "3.2cqw", "max-width:44%")}
-      <div class="sig" style="left:28.9%;top:89.7%;width:9.2%;height:9.5%">${d.signature ? `<img src="${esc(d.signature)}" alt="">` : ""}</div>
-      ${field("61.5%", "95.6%", d.issuedDate ?? "", "3cqw")}
-      ${field("92.7%", "94.7%", d.bloodGroup ?? "", "3.4cqw")}
-      <div class="photo" style="left:73.9%;top:33.7%;width:21.3%;height:47.3%">${d.photo ? `<img src="${esc(d.photo)}" alt="">` : `<span>PHOTO</span>`}</div>
+      ${field("30.6%", "37.0%", d.surname, "3.15cqw", "max-width:38%")}
+      ${field("30.6%", "48.8%", d.otherNames, "2.85cqw", "max-width:38%")}
+      ${field("30.6%", "59.8%", d.staffNumber, "2.95cqw")}
+      ${field("30.6%", "68.9%", d.designation, "2.85cqw", "max-width:38%")}
+      ${field("30.6%", "79.7%", d.department, "2.95cqw", "max-width:38%")}
+      <div class="sig" style="left:28.5%;top:88.0%;width:12.5%;height:7.5%">${d.signature ? `<img src="${esc(d.signature)}" alt="">` : ""}</div>
+      ${field("60.0%", "91.3%", d.issuedDate ?? "", "2.55cqw", "letter-spacing:0.06em")}
+      ${field("87.3%", "91.2%", d.bloodGroup ?? "", "2.95cqw", "letter-spacing:0.06em")}
+      <div class="photo" style="left:69.8%;top:34.1%;width:19.8%;height:45.4%">${d.photo ? `<img src="${esc(d.photo)}" alt="">` : `<span>PHOTO</span>`}</div>
     </div>`;
 }
 
@@ -102,10 +102,45 @@ export function cardBackHtml(qr) {
   return `
     <div class="card card-back">
       <img class="bg" src="/idcard/templates/back-template.jpeg" alt="">
-      <div class="qr-box" style="left:71.1%;top:54.6%;width:21.1%;height:37.3%">
+      <div class="qr-box" style="left:71.1%;top:54.5%;width:21.0%;height:37.0%">
         ${qr ? `<img src="${esc(qr)}" alt="Verification QR code">` : `<span>QR code issued on approval</span>`}
       </div>
     </div>`;
+}
+
+export function printCardSheet(data, qr, layout = "cr80") {
+  let area = document.getElementById("print-area");
+  if (!area) {
+    area = document.createElement("div");
+    area.id = "print-area";
+    area.setAttribute("aria-hidden", "true");
+    document.body.append(area);
+  }
+  if (layout === "a4") {
+    const fronts = Array.from({ length: 4 }, () => `<div class="a4-cell">${cardFrontHtml(data)}</div>`).join("");
+    const backs = Array.from({ length: 4 }, () => `<div class="a4-cell">${cardBackHtml(qr)}</div>`).join("");
+    area.innerHTML = `<section class="a4-sheet">${fronts}</section><section class="a4-sheet">${backs}</section>`;
+  } else {
+    area.innerHTML = `<div class="print-page">${cardFrontHtml(data)}</div><div class="print-page">${cardBackHtml(qr)}</div>`;
+  }
+
+  const pageRule = document.createElement("style");
+  pageRule.id = "print-page-rule";
+  pageRule.textContent =
+    layout === "a4" ? "@page { size: A4; margin: 0; }" : "@page { size: 85.6mm 53.98mm; margin: 0; }";
+  document.head.append(pageRule);
+  document.body.classList.add("printing", layout === "a4" ? "print-a4" : "print-cr80");
+
+  window.addEventListener(
+    "afterprint",
+    () => {
+      document.body.classList.remove("printing", "print-a4", "print-cr80");
+      pageRule.remove();
+      area.innerHTML = "";
+    },
+    { once: true },
+  );
+  window.print();
 }
 
 export const PASSPORT_W = 600;

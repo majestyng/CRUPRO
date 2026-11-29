@@ -15,7 +15,7 @@
       <span><strong>Crawford University</strong><small>Registry Review Queue</small></span>
     </a>
     <div class="header-right">
-      <span id="admin-email" class="muted"></span>
+      <span id="admin-email" class="user-pill"></span>
       <button type="button" id="sign-out" class="btn ghost">Sign out</button>
     </div>
   </header>
@@ -45,12 +45,12 @@
       <div class="admin-grid">
         <section class="panel list-panel">
           <ul id="queue" class="queue"></ul>
-          <p id="queue-empty" class="hint" hidden>No applications match this filter.</p>
+          <p id="queue-empty" class="hint" hidden style="padding:16px">No applications match this filter.</p>
         </section>
 
         <section class="stack" id="detail-wrap">
           <div id="detail-empty" class="panel hint">Select an application to inspect the details and decide.</div>
-          <div id="detail" hidden>
+          <div id="detail" class="stack" hidden>
             <div class="panel">
               <div class="page-head">
                 <div>
@@ -74,10 +74,20 @@
               <p id="d-note" class="banner warn" hidden></p>
             </div>
 
-            <div class="panel">
-              <h3>Live card preview</h3>
-              <div id="d-front"></div>
-              <div id="d-back"></div>
+            <div class="panel stack">
+              <div class="page-head">
+                <h3>Live card preview</h3>
+                <div id="d-print-actions" class="actions" hidden>
+                  <button type="button" class="btn primary" id="admin-print-cr80">Print ID Card</button>
+                  <button type="button" class="btn" id="admin-print-pdf">Download Print-Ready PDF</button>
+                  <button type="button" class="btn" id="admin-print-a4">A4 Sheet (PVC printers)</button>
+                </div>
+              </div>
+              <p id="d-print-hint" class="hint" hidden>In the print dialog choose <strong>Save as PDF</strong>, set Margins to None, Scale to 100%, and turn off Headers and footers.</p>
+              <div class="cards">
+                <div id="d-front"></div>
+                <div id="d-back"></div>
+              </div>
             </div>
 
             <div class="panel stack" id="decisions">
@@ -113,7 +123,13 @@
     </div>
   </main>
 
+  <div id="print-area" aria-hidden="true"></div>
   <div id="notice" class="notice" role="status" hidden></div>
+
+  <footer class="portal-footer">
+    <p>&copy; Crawford University's PRO Office. All rights reserved.</p>
+    <p class="portal-dev-credit">Developed by <a href="https://majolat2000.vercel.app" target="_blank" rel="noopener noreferrer">Majesty ↗</a></p>
+  </footer>
 
   <script type="module" src="/idcard/js/admin.js"></script>
 </body>

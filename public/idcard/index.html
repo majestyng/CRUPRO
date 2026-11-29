@@ -14,12 +14,15 @@
       <span class="logo">CU</span>
       <span><strong>Crawford University</strong><small>Staff ID Card Portal</small></span>
     </a>
-    <a class="back-link" href="/">Back to PRO Office</a>
+    <a class="back-link" href="/">&larr; Back to PRO Office Portal</a>
   </header>
 
   <main class="page narrow">
-    <h1>Staff ID Card Portal</h1>
-    <p class="lead">Apply for, track and download your official Crawford University staff ID card.</p>
+    <div class="hero">
+      <div class="hero-badge">Crawford University PRO Office</div>
+      <h1>🪪 Staff ID Card Portal</h1>
+      <p class="lead">Apply for, track and download your official Crawford University staff ID card.</p>
+    </div>
 
     <section class="panel">
       <nav class="tabs" role="tablist">
@@ -47,10 +50,9 @@
       </form>
 
       <form id="form-admin" class="stack" data-tab-panel="admin" hidden>
-        <p class="warn">Restricted to the Registry Admins.</p>
         <label>Admin email<input name="email" type="email" required maxlength="120" autocomplete="email" /></label>
         <label>Password<input name="password" type="password" required maxlength="128" autocomplete="current-password" /></label>
-        <button type="submit" class="btn dark block">Sign In as Admin</button>
+        <button type="submit" class="btn primary block">Sign In as Admin</button>
       </form>
 
       <form id="form-forgot" class="stack" data-tab-panel="forgot" hidden>
@@ -62,7 +64,10 @@
     </section>
   </main>
 
-  <footer class="site-footer">&copy; Crawford University PRO Office · Faith City, Atan-Agbara Road, P.M.B. 2001 Igbesa, Ogun State</footer>
+  <footer class="portal-footer">
+    <p>&copy; Crawford University's PRO Office. All rights reserved.</p>
+    <p class="portal-dev-credit">Developed by <a href="https://majolat2000.vercel.app" target="_blank" rel="noopener noreferrer">Majesty ↗</a></p>
+  </footer>
 
   <script type="module" src="/idcard/js/landing.js"></script>
 </body>

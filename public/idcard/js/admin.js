@@ -8,6 +8,7 @@ import {
   STATUS_LABELS,
   cardFrontHtml,
   cardBackHtml,
+  printCardSheet,
   esc,
   formatDate,
   qrDataUrl,
@@ -114,6 +115,10 @@ async function selectApp(uid) {
   };
   $("#d-front").innerHTML = cardFrontHtml(data);
   $("#d-back").innerHTML = cardBackHtml(qr);
+  state.card = app.status === "APPROVED" ? { data, qr } : null;
+  const canPrint = app.status === "APPROVED";
+  $("#d-print-actions").hidden = !canPrint;
+  $("#d-print-hint").hidden = !canPrint;
 
   renderDecisions(app);
   renderAudit(uid);
@@ -266,6 +271,9 @@ function bind() {
   $("#reject-form").addEventListener("submit", reject);
   $("#revoke").addEventListener("click", () => setRevocation("REVOKED"));
   $("#reinstate").addEventListener("click", () => setRevocation("APPROVED"));
+  $("#admin-print-cr80").addEventListener("click", () => state.card && printCardSheet(state.card.data, state.card.qr, "cr80"));
+  $("#admin-print-pdf").addEventListener("click", () => state.card && printCardSheet(state.card.data, state.card.qr, "cr80"));
+  $("#admin-print-a4").addEventListener("click", () => state.card && printCardSheet(state.card.data, state.card.qr, "a4"));
   $("#sign-out").addEventListener("click", async () => {
     await signOut(auth);
     window.location.href = "/idcard/";

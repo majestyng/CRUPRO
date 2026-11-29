@@ -12,6 +12,7 @@ import {
   STATUS_LABELS,
   cardFrontHtml,
   cardBackHtml,
+  printCardSheet,
   esc,
   formatDate,
   staffKey,
@@ -329,32 +330,7 @@ async function renderApproved(app) {
 
 function printCard(layout) {
   if (!state.card) return;
-  const { data, qr } = state.card;
-  const area = $("#print-area");
-  if (layout === "a4") {
-    const fronts = Array.from({ length: 4 }, () => `<div class="a4-cell">${cardFrontHtml(data)}</div>`).join("");
-    const backs = Array.from({ length: 4 }, () => `<div class="a4-cell">${cardBackHtml(qr)}</div>`).join("");
-    area.innerHTML = `<section class="a4-sheet">${fronts}</section><section class="a4-sheet">${backs}</section>`;
-  } else {
-    area.innerHTML = `<div class="print-page">${cardFrontHtml(data)}</div><div class="print-page">${cardBackHtml(qr)}</div>`;
-  }
-
-  const pageRule = document.createElement("style");
-  pageRule.id = "print-page-rule";
-  pageRule.textContent = layout === "a4" ? "@page { size: A4; margin: 0; }" : "@page { size: 85.6mm 53.98mm; margin: 0; }";
-  document.head.append(pageRule);
-  document.body.classList.add("printing", layout === "a4" ? "print-a4" : "print-cr80");
-
-  window.addEventListener(
-    "afterprint",
-    () => {
-      document.body.classList.remove("printing", "print-a4", "print-cr80");
-      pageRule.remove();
-      area.innerHTML = "";
-    },
-    { once: true },
-  );
-  window.print();
+  printCardSheet(state.card.data, state.card.qr, layout);
 }
 
 function bindFormEvents() {
