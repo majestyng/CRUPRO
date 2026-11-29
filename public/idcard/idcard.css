@@ -34,13 +34,11 @@ a { color: #667eea; font-weight: 600; }
 .brand { display: flex; gap: 10px; align-items: center; text-decoration: none; color: #ffffff; }
 .brand strong { color: #ffffff; font-size: 16px; }
 .brand small { display: block; color: rgba(255, 255, 255, 0.85); font-weight: 500; font-size: 12px; }
-.logo {
-  width: 38px; height: 38px; border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22); color: #fff;
+.logo-img {
+  width: 40px; height: 40px; border-radius: 50%;
+  object-fit: cover;
   border: 1px solid rgba(255, 255, 255, 0.35);
   backdrop-filter: blur(6px);
-  display: inline-flex; align-items: center; justify-content: center;
-  font-weight: 700;
 }
 .header-right { display: flex; align-items: center; gap: 12px; }
 .header-right .muted, .user-pill {

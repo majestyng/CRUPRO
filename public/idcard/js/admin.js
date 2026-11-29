@@ -264,6 +264,8 @@ async function deleteApplication() {
   const app = state.apps[uid];
   if (!app) return setDecisionMessage("No application selected.");
   
+  if (!confirm("Are you sure you want to delete this application?")) return;
+  
   // Delete the application and its verification token
   const updates = {
     [`idcard/applications/${uid}`]: null,

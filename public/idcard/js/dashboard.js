@@ -29,6 +29,19 @@ const EDITABLE = ["DRAFT", "CHANGES_REQUESTED"];
 const MAX_PHOTO_CHARS = 290000;
 const MAX_SIGNATURE_CHARS = 95000;
 
+const loadingScreen = document.getElementById("loading-screen");
+const appElement = document.getElementById("app");
+
+function showLoadingScreen() {
+  loadingScreen.hidden = false;
+  appElement.hidden = true;
+}
+
+function hideLoadingScreen() {
+  loadingScreen.hidden = true;
+  appElement.hidden = false;
+}
+
 const state = {
   uid: null,
   app: null,
@@ -41,6 +54,8 @@ const state = {
   drawing: false,
   lastPoint: null,
 };
+
+showLoadingScreen();
 
 populateSelects();
 
@@ -513,6 +528,7 @@ bindSignature();
 refreshPreview();
 
 onAuthStateChanged(auth, (user) => {
+  hideLoadingScreen();
   if (!user) {
     window.location.replace("/idcard/");
     return;
