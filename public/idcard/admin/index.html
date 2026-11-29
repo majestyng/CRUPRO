@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Registry Review Queue | Crawford University</title>
+  <link rel="stylesheet" href="/idcard/idcard.css" />
+  <script src="/idcard/vendor/qrcode.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/idcard/admin/">
+      <span class="logo">CU</span>
+      <span><strong>Crawford University</strong><small>Registry Review Queue</small></span>
+    </a>
+    <div class="header-right">
+      <span id="admin-email" class="muted"></span>
+      <button type="button" id="sign-out" class="btn ghost">Sign out</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section id="forbidden" class="banner error" hidden>
+      <strong>403 Forbidden</strong><br>This area is restricted to the Registry Admins.
+    </section>
+
+    <div id="admin-app" hidden>
+      <div class="page-head">
+        <h1>Review queue</h1>
+        <div class="toolbar">
+          <select id="filter-status">
+            <option value="">All statuses</option>
+            <option value="SUBMITTED">Submitted</option>
+            <option value="CHANGES_REQUESTED">Changes requested</option>
+            <option value="APPROVED">Approved</option>
+            <option value="REJECTED">Rejected</option>
+            <option value="REVOKED">Revoked</option>
+            <option value="DRAFT">Draft</option>
+          </select>
+          <input id="search" type="search" maxlength="60" placeholder="Search surname or staff no." />
+        </div>
+      </div>
+
+      <div class="admin-grid">
+        <section class="panel list-panel">
+          <ul id="queue" class="queue"></ul>
+          <p id="queue-empty" class="hint" hidden>No applications match this filter.</p>
+        </section>
+
+        <section class="stack" id="detail-wrap">
+          <div id="detail-empty" class="panel hint">Select an application to inspect the details and decide.</div>
+          <div id="detail" hidden>
+            <div class="panel">
+              <div class="page-head">
+                <div>
+                  <h2 id="d-name"></h2>
+                  <p class="muted" id="d-meta"></p>
+                </div>
+                <span id="d-status" class="badge">—</span>
+              </div>
+              <dl class="facts">
+                <div><dt>Staff no.</dt><dd id="d-staff"></dd></div>
+                <div><dt>Blood group</dt><dd id="d-blood"></dd></div>
+                <div><dt>Designation</dt><dd id="d-designation"></dd></div>
+                <div><dt>Department</dt><dd id="d-department"></dd></div>
+                <div><dt>Phone</dt><dd id="d-phone"></dd></div>
+                <div><dt>Institutional email</dt><dd id="d-email"></dd></div>
+              </dl>
+              <div class="images">
+                <figure><figcaption>Passport</figcaption><img id="d-photo" alt="Passport photograph" /></figure>
+                <figure><figcaption>Signature</figcaption><img id="d-signature" alt="Signature" class="sig-img" /></figure>
+              </div>
+              <p id="d-note" class="banner warn" hidden></p>
+            </div>
+
+            <div class="panel">
+              <h3>Live card preview</h3>
+              <div id="d-front"></div>
+              <div id="d-back"></div>
+            </div>
+
+            <div class="panel stack" id="decisions">
+              <h3>Decision</h3>
+              <button type="button" class="btn primary block" id="approve">Approve &amp; issue card</button>
+
+              <form id="changes-form" class="stack">
+                <label>Correction note for the applicant
+                  <textarea name="note" rows="2" required minlength="10" maxlength="500" placeholder="e.g. Passport photo background is too dark"></textarea>
+                </label>
+                <button type="submit" class="btn warn block">Demand changes</button>
+              </form>
+
+              <form id="reject-form" class="stack">
+                <label>Rejection reason
+                  <textarea name="note" rows="2" required minlength="10" maxlength="500"></textarea>
+                </label>
+                <button type="submit" class="btn danger block">Reject application</button>
+              </form>
+
+              <button type="button" class="btn danger block" id="revoke">Revoke card (lost / surrendered)</button>
+              <button type="button" class="btn primary block" id="reinstate">Reinstate card</button>
+              <p id="decision-message" class="form-message" role="status"></p>
+            </div>
+
+            <div class="panel">
+              <h3>Audit trail</h3>
+              <ul id="audit" class="audit"></ul>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="notice" class="notice" role="status" hidden></div>
+
+  <script type="module" src="/idcard/js/admin.js"></script>
+</body>
+</html>

@@ -19,6 +19,10 @@
         "destination": "/birthday/index.html"
       },
       {
+        "source": "/idcard/verify/**",
+        "destination": "/idcard/verify/index.html"
+      },
+      {
         "source": "/idcard/**",
         "destination": "/idcard/index.html"
       },

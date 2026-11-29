@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>My ID Card | Crawford University</title>
+  <link rel="stylesheet" href="/idcard/idcard.css" />
+  <script src="/idcard/vendor/qrcode.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/idcard/dashboard/">
+      <span class="logo">CU</span>
+      <span><strong>Crawford University</strong><small>Staff ID Card Portal</small></span>
+    </a>
+    <div class="header-right">
+      <span id="user-name" class="muted"></span>
+      <button type="button" id="sign-out" class="btn ghost">Sign out</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <h1>My staff ID card</h1>
+        <p class="muted" id="status-line">Loading your application…</p>
+      </div>
+      <span id="status-badge" class="badge">—</span>
+    </div>
+
+    <div id="notice" class="notice" role="status" hidden></div>
+    <div id="feedback" class="banner warn" hidden></div>
+
+    <section id="approved" class="panel" hidden>
+      <div class="actions no-print">
+        <button type="button" class="btn primary" id="print-cr80">Print ID Card</button>
+        <button type="button" class="btn" id="print-pdf">Download Print-Ready PDF</button>
+        <button type="button" class="btn" id="print-a4">A4 Sheet (PVC printers)</button>
+      </div>
+      <p class="hint no-print">To save a PDF, choose <strong>Save as PDF</strong> in the print dialog, set Margins to None, Scale to 100%, and turn off Headers and footers.</p>
+      <div class="cards">
+        <div id="final-front"></div>
+        <div id="final-back"></div>
+      </div>
+      <p class="hint no-print">Verification link: <a id="verify-link" href="#" target="_blank" rel="noopener"></a></p>
+    </section>
+
+    <section id="closed" class="banner error" hidden></section>
+
+    <form id="application" class="grid-2" novalidate>
+      <div class="stack">
+        <fieldset id="fields" class="stack">
+          <div class="two">
+            <label>Surname<input name="surname" maxlength="40" required /></label>
+            <label>Other names<input name="otherNames" maxlength="60" required /></label>
+          </div>
+
+          <label>Staff number <span class="hint">(prefix / year / serial)</span>
+            <div class="staff-no">
+              <input name="staffPrefix" aria-label="Prefix" maxlength="3" placeholder="A" />
+              <span>/</span>
+              <input name="staffYear" aria-label="Year" inputmode="numeric" maxlength="2" placeholder="08" />
+              <span>/</span>
+              <input name="staffSerial" aria-label="Serial" inputmode="numeric" maxlength="4" placeholder="0089" />
+            </div>
+          </label>
+
+          <label>Designation<input name="designation" maxlength="60" required placeholder="e.g. Senior Lecturer" /></label>
+
+          <label>Department / unit
+            <select name="departmentChoice" required>
+              <option value="">Select your department or unit</option>
+            </select>
+          </label>
+          <label id="other-wrap" hidden>Enter your exact department or unit<input name="departmentOther" maxlength="60" /></label>
+
+          <div class="two">
+            <label>Blood group
+              <select name="bloodGroup" required>
+                <option value="">Select</option>
+              </select>
+            </label>
+            <label>Phone number<input name="phone" type="tel" maxlength="22" required placeholder="+234 800 000 0000" /></label>
+          </div>
+          <label>Institutional email<input name="institutionalEmail" type="email" maxlength="120" required /></label>
+
+          <section class="subpanel">
+            <h2>Passport photograph</h2>
+            <input type="file" id="photo-input" accept="image/jpeg,image/png" />
+            <p class="hint">Plain light background, face centred, recent photo. JPG or PNG, at least 300px wide.</p>
+            <div id="photo-controls" class="photo-controls" hidden>
+              <label>Zoom<input type="range" id="zoom" min="1" max="3" step="0.01" value="1" /></label>
+              <label>Move left / right<input type="range" id="offset-x" min="-100" max="100" step="1" value="0" /></label>
+              <label>Move up / down<input type="range" id="offset-y" min="-100" max="100" step="1" value="0" /></label>
+              <button type="button" class="btn link danger" id="photo-remove">Remove photograph</button>
+            </div>
+            <canvas id="photo-canvas" width="600" height="800" hidden></canvas>
+            <p id="photo-error" class="error-text"></p>
+          </section>
+
+          <section class="subpanel">
+            <h2>Digital signature</h2>
+            <div class="segmented">
+              <button type="button" class="seg active" data-sig-mode="draw">Draw signature</button>
+              <button type="button" class="seg" data-sig-mode="upload">Upload image</button>
+            </div>
+            <div id="sig-upload-wrap" hidden>
+              <input type="file" id="sig-input" accept="image/jpeg,image/png" />
+              <p class="hint">Sign on plain white paper and photograph it. The white background is removed automatically.</p>
+            </div>
+            <canvas id="sig-canvas" class="sig-canvas" width="800" height="260"></canvas>
+            <div class="row">
+              <button type="button" class="btn link" id="sig-clear">Clear</button>
+              <span id="sig-state" class="hint">No signature yet</span>
+            </div>
+            <p id="sig-error" class="error-text"></p>
+          </section>
+
+          <div class="actions">
+            <button type="submit" class="btn primary" id="submit-btn">Submit application</button>
+            <button type="button" class="btn" id="save-draft">Save draft</button>
+          </div>
+          <p id="form-message" class="form-message" role="status"></p>
+        </fieldset>
+      </div>
+
+      <aside class="stack preview">
+        <h2>Live preview</h2>
+        <div id="preview-front"></div>
+        <div id="preview-back"></div>
+        <p class="hint">Preview only. The QR code and issue date are added when the Registry approves your card.</p>
+      </aside>
+    </form>
+  </main>
+
+  <div id="print-area" aria-hidden="true"></div>
+
+  <footer class="site-footer">&copy; Crawford University PRO Office</footer>
+
+  <script type="module" src="/idcard/js/dashboard.js"></script>
+</body>
+</html>
