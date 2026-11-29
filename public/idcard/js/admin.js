@@ -11,9 +11,8 @@ import {
   printCardSheet,
   esc,
   formatDate,
-  qrDataUrl,
-  verificationUrl,
   isAdminUser,
+  replaceRegistry,
 } from "/idcard/js/common.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
 import { onValue } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-database.js";
@@ -85,7 +84,7 @@ async function selectApp(uid) {
   const d = app.details ?? {};
   $("#d-name").textContent = `${d.otherNames ?? ""} ${d.surname ?? ""}`.trim();
   $("#d-meta").textContent = `Applicant uid ${uid.slice(0, 8)}… · Updated ${fmt(app.updatedAt)}`;
-  const badge = $("#d-status");
+  const badge = $("#d-status`);
   badge.textContent = STATUS_LABELS[app.status] ?? app.status;
   badge.className = `badge s-${app.status}`;
   $("#d-staff").textContent = d.staffNumber ?? "—";
@@ -93,7 +92,7 @@ async function selectApp(uid) {
   $("#d-designation").textContent = d.designation ?? "—";
   $("#d-department").textContent = d.department ?? "—";
   $("#d-phone").textContent = d.phone ?? "—";
-  $("#d-email").textContent = d.institutionalEmail ?? "—";
+  $("#d-email").textContent = d.email ?? "—";
   setImage("#d-photo", d.photo);
   setImage("#d-signature", d.signature);
 
@@ -115,10 +114,6 @@ async function selectApp(uid) {
   };
   $("#d-front").innerHTML = cardFrontHtml(data);
   $("#d-back").innerHTML = cardBackHtml(qr);
-  state.card = app.status === "APPROVED" ? { data, qr } : null;
-  const canPrint = app.status === "APPROVED";
-  $("#d-print-actions").hidden = !canPrint;
-  $("#d-print-hint").hidden = !canPrint;
 
   renderDecisions(app);
   renderAudit(uid);
@@ -135,6 +130,7 @@ function renderDecisions(app) {
   $("#approve").hidden = s !== "SUBMITTED";
   $("#changes-form").hidden = s !== "SUBMITTED";
   $("#reject-form").hidden = s !== "SUBMITTED";
+  $("#delete").hidden = s !== "APPROVED" && s !== "REVOKED";
   $("#revoke").hidden = s !== "APPROVED";
   $("#reinstate").hidden = s !== "REVOKED";
   $("#decisions").querySelector("h3").hidden = s === "APPROVED" || s === "REVOKED" || s === "SUBMITTED";
@@ -176,7 +172,7 @@ async function decide(updates, action, note, successText) {
   } catch (error) {
     setDecisionMessage(
       error?.code === "PERMISSION_DENIED"
-        ? "Permission denied. Only the Registry Admins can make this decision."
+        ? `Permission denied. Only the ${replaceRegistry("Admin Admins")} can make this decision.`
         : "Could not save the decision. Check your connection and try again.",
     );
   }
@@ -263,17 +259,44 @@ async function setRevocation(status) {
   );
 }
 
+async function deleteApplication() {
+  const uid = state.selectedUid;
+  const app = state.apps[uid];
+  if (!app) return setDecisionMessage("No application selected.");
+  
+  // Delete the application and its verification token
+  const updates = {
+    [`idcard/applications/${uid}`]: null,
+  };
+  if (app.verificationToken) {
+    updates[`idcard/verify/${app.verificationToken}`] = null;
+  }
+  // Also clean up staff index
+  if (app.details?.staffNumber) {
+    const key = staffKey(app.details.staffNumber);
+    updates[`idcard/staffIndex/${key}`] = null;
+  }
+  
+  await decide(updates, "DELETED", null, "Application deleted successfully.");
+  // Refresh the queue after deletion
+  if (state.selectedUid) {
+    renderQueue();
+    if (state.selectedUid === uid) {
+      $("#detail-empty").hidden = false;
+      $("#detail").hidden = true;
+    }
+  }
+}
+
 function bind() {
   $("#filter-status").addEventListener("change", renderQueue);
   $("#search").addEventListener("input", renderQueue);
   $("#approve").addEventListener("click", approve);
   $("#changes-form").addEventListener("submit", requestChanges);
   $("#reject-form").addEventListener("submit", reject);
+  $("#delete").addEventListener("click", deleteApplication);
   $("#revoke").addEventListener("click", () => setRevocation("REVOKED"));
   $("#reinstate").addEventListener("click", () => setRevocation("APPROVED"));
-  $("#admin-print-cr80").addEventListener("click", () => state.card && printCardSheet(state.card.data, state.card.qr, "cr80"));
-  $("#admin-print-pdf").addEventListener("click", () => state.card && printCardSheet(state.card.data, state.card.qr, "cr80"));
-  $("#admin-print-a4").addEventListener("click", () => state.card && printCardSheet(state.card.data, state.card.qr, "a4"));
   $("#sign-out").addEventListener("click", async () => {
     await signOut(auth);
     window.location.href = "/idcard/";
@@ -305,3 +328,5 @@ onAuthStateChanged(auth, (user) => {
     if (state.selectedUid) renderAudit(state.selectedUid);
   });
 });
+
+$("#filter-status").addEventListener("change", () => renderQueue());

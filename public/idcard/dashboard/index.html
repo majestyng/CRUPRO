@@ -11,7 +11,7 @@
 <body>
   <header class="site-header">
     <a class="brand" href="/idcard/dashboard/">
-      <span class="logo">CU</span>
+      <img class="logo-img" src="/idcard/logo.jpeg" alt="Crawford University Logo" width="40" height="40">
       <span><strong>Crawford University</strong><small>Staff ID Card Portal</small></span>
     </a>
     <div class="header-right">
@@ -21,13 +21,14 @@
   </header>
 
   <main class="page">
-    <div class="page-head">
-      <div>
-        <h1>My staff ID card</h1>
-        <p class="muted" id="status-line">Loading your application…</p>
+    <div id="loading-screen" class="loading-screen" hidden>
+      <div class="loader">
+        <span></span>
+        <span></span>
+        <span></span>
       </div>
-      <span id="status-badge" class="badge">—</span>
     </div>
+    <div id="app" class="page-content"></div>
 
     <div id="notice" class="notice" role="status" hidden></div>
     <div id="feedback" class="banner warn" hidden></div>

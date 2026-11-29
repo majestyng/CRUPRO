@@ -11,7 +11,7 @@
 <body>
   <header class="site-header">
     <a class="brand" href="/idcard/admin/">
-      <span class="logo">CU</span>
+      <img class="logo-img" src="/idcard/logo.jpeg" alt="Crawford University Logo" width="40" height="40">
       <span><strong>Crawford University</strong><small>Registry Review Queue</small></span>
     </a>
     <div class="header-right">
@@ -108,7 +108,8 @@
                 <button type="submit" class="btn danger block">Reject application</button>
               </form>
 
-              <button type="button" class="btn danger block" id="revoke">Revoke card (lost / surrendered)</button>
+              <button type="button" class="btn danger block" id="delete">Delete application</button>
+              <button type="button" class="btn primary block" id="revoke">Revoke card (lost / surrendered)</button>
               <button type="button" class="btn primary block" id="reinstate">Reinstate card</button>
               <p id="decision-message" class="form-message" role="status"></p>
             </div>

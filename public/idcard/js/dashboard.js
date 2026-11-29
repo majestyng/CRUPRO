@@ -2,8 +2,8 @@ import {
   auth,
   rtdb,
   ref,
-  get,
   update,
+  push,
   signOut,
   DEPARTMENT_GROUPS,
   DEPARTMENT_OPTIONS,
@@ -18,13 +18,7 @@ import {
   staffKey,
   qrDataUrl,
   verificationUrl,
-  cropRect,
-  PASSPORT_W,
-  PASSPORT_H,
-  MIN_PHOTO_WIDTH,
-  removeLightBackground,
-  readFileAsDataUrl,
-  loadImage,
+  replaceRegistry,
 } from "/idcard/js/common.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
 import { onValue } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-database.js";
@@ -54,14 +48,17 @@ function populateSelects() {
   const dept = form.elements.departmentChoice;
   for (const group of DEPARTMENT_GROUPS) {
     const og = document.createElement("optgroup");
-    og.label = group.label;
-    for (const option of group.options) og.append(new Option(option, option));
+    og.label = replaceRegistry(group.label);
+    for (const option of group.options) {
+      const opt = new Option(replaceRegistry(option), option);
+      og.append(opt);
+    }
     dept.append(og);
   }
   dept.append(new Option("Other (Not Listed — Enter Manually)", OTHER));
 
   const blood = form.elements.bloodGroup;
-  for (const group of BLOOD_GROUPS) blood.append(new Option(group, group));
+  for (const group of BLOOD_GROUPS) blood.append(new Option(replaceRegistry(group), group));
 }
 
 function setMessage(text, tone = "error") {
@@ -104,7 +101,7 @@ function validate(v, final) {
     [v.department, (x) => x.length >= 2 && x.length <= 60, "Select your department or enter your unit name."],
     [v.bloodGroup, (x) => BLOOD_GROUPS.includes(x), "Select a valid blood group."],
     [v.phone, (x) => /^\+?[0-9 ()-]{7,20}$/.test(x), "Enter a valid phone number."],
-    [v.institutionalEmail, (x) => x.length <= 120 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x), "Enter a valid institutional email."],
+    [v.institutionalEmail, (x) => x.length <= 120 && /^[^@\\s]+@[^@\\s]+\.[^@\\s]+$/.test(x), "Enter a valid institutional email."],
   ];
 
   if (v.departmentChoice && v.departmentChoice !== OTHER && !DEPARTMENT_OPTIONS.includes(v.departmentChoice)) {
@@ -180,7 +177,7 @@ async function save(mode) {
     }
 
     await update(ref(rtdb), updates);
-    setMessage(final ? "Application submitted. Editing is locked until the Registry responds." : "Draft saved.", "ok");
+    setMessage(final ? "Application submitted. Editing is locked until the ID Card Unit responds." : "Draft saved.", "ok");
   } catch (error) {
     setMessage(
       error?.code === "PERMISSION_DENIED"
@@ -228,7 +225,7 @@ function populateForm(details) {
   if (details.department && DEPARTMENT_OPTIONS.includes(details.department)) {
     form.elements.departmentChoice.value = details.department;
   } else if (details.department) {
-    form.elements.departmentChoice.value = OTHER;
+    form.elements.departmentChoice.value = "OTHER";
     form.elements.departmentOther.value = details.department;
   }
   toggleOther();
@@ -237,7 +234,7 @@ function populateForm(details) {
     state.photo = details.photo;
     loadImage(details.photo).then((img) => {
       const canvas = $("#photo-canvas");
-      canvas.getContext("2d").drawImage(img, 0, 0, PASSPORT_W, PASSPORT_H);
+      canvas.getContext("2d").drawImage(img, 0, 0, 600, 800);
       canvas.hidden = false;
     });
   }
@@ -248,7 +245,7 @@ function populateForm(details) {
 }
 
 function toggleOther() {
-  $("#other-wrap").hidden = form.elements.departmentChoice.value !== OTHER;
+  $("#other-wrap").hidden = form.elements.departmentChoice.value !== "OTHER";
 }
 
 function drawSignatureImage(dataUrl) {
@@ -278,21 +275,21 @@ function renderStatus(app) {
   if (status === "CHANGES_REQUESTED" && app?.feedback) {
     feedback.hidden = false;
     feedback.className = "banner warn";
-    feedback.innerHTML = `<strong>The Registry has requested changes:</strong><br>${esc(app.feedback)}<br><span class="hint">Update the fields below and resubmit.</span>`;
+    feedback.innerHTML = `<strong>The ID Card Unit has requested changes:</strong><br>${esc(app.feedback)}<br><span class="hint">Update the fields below and resubmit.</span>`;
   } else if (status === "SUBMITTED") {
     feedback.hidden = false;
     feedback.className = "banner info";
-    feedback.textContent = "Your application is with the Registry. Editing is locked until a decision is made.";
+    feedback.textContent = "Your application is with the ID Card Unit. Editing is locked until a decision is made.";
   }
 
   const closed = $("#closed");
   closed.hidden = true;
   if (status === "REJECTED") {
     closed.hidden = false;
-    closed.innerHTML = `<strong>This application was rejected.</strong>${app?.feedback ? `<br>Reason: ${esc(app.feedback)}` : ""}<br>Contact the Office of the Registrar for assistance.`;
+    closed.innerHTML = `<strong>This application was rejected.</strong>${app?.feedback ? `<br>Reason: ${esc(app.feedback)}` : ""}<br>Contact the ID Card Unit for assistance.`;
   } else if (status === "REVOKED") {
     closed.hidden = false;
-    closed.innerHTML = "<strong>Your ID card has been revoked.</strong><br>Please contact the Office of the Registrar, Crawford University.";
+    closed.innerHTML = "<strong>Your ID card has been revoked.</strong><br>Please contact the ID Card Unit.";
   }
 
   const showCard = status === "APPROVED" && app?.verificationToken && app?.issuedAt;
@@ -369,8 +366,8 @@ function bindPhoto() {
     const ctx = canvas.getContext("2d");
     const { sx, sy, sw, sh } = cropRect(img.naturalWidth, img.naturalHeight, zoom, ox, oy);
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, PASSPORT_W, PASSPORT_H);
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, PASSPORT_W, PASSPORT_H);
+    ctx.fillRect(0, 0, 600, 800);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 600, 800);
     let quality = 0.9;
     let dataUrl = canvas.toDataURL("image/jpeg", quality);
     while (dataUrl.length > MAX_PHOTO_CHARS && quality > 0.5) {
@@ -394,7 +391,7 @@ function bindPhoto() {
       return;
     }
     try {
-      const img = await loadImage(await readFileAsDataUrl(file));
+      const img = await loadFileAsDataUrl(file);
       if (img.naturalWidth < MIN_PHOTO_WIDTH) {
         error.textContent = `Photograph is too small. Use an image at least ${MIN_PHOTO_WIDTH}px wide.`;
         return;
@@ -434,17 +431,7 @@ function bindSignature() {
     };
   };
   const commit = () => {
-    let source = canvas;
-    let dataUrl = canvas.toDataURL("image/png");
-    for (let step = 0; dataUrl.length > MAX_SIGNATURE_CHARS && step < 6; step++) {
-      const smaller = document.createElement("canvas");
-      smaller.width = Math.round(source.width * 0.8);
-      smaller.height = Math.round(source.height * 0.8);
-      smaller.getContext("2d").drawImage(source, 0, 0, smaller.width, smaller.height);
-      source = smaller;
-      dataUrl = smaller.toDataURL("image/png");
-    }
-    state.signature = dataUrl;
+    state.signature = canvas.toDataURL("image/png");
     $("#sig-state").textContent = "Signature captured";
     refreshPreview();
   };
@@ -498,7 +485,7 @@ function bindSignature() {
       return;
     }
     try {
-      const img = await loadImage(await readFileAsDataUrl(file));
+      const img = await loadFileAsDataUrl(file);
       const scale = Math.min(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight, 1);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, img.naturalWidth * scale, img.naturalHeight * scale);

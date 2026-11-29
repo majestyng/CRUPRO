@@ -1,6 +1,19 @@
 import { rtdb, ref, get, esc, formatDate } from "/idcard/js/common.js";
 
 const result = document.getElementById("result");
+const loadingScreen = document.getElementById("loading-screen");
+const appElement = document.getElementById("app");
+
+function showLoading() {
+  loadingScreen.hidden = false;
+  result.innerHTML = `<p class="hint">Checking card…</p>`;
+}
+
+function hideLoading() {
+  loadingScreen.hidden = true;
+  result.hidden = false;
+}
+
 const token = decodeURIComponent(window.location.pathname.split("/").filter(Boolean).pop() ?? "");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -16,7 +29,7 @@ function revoked() {
   result.innerHTML = `
     <div class="verify-banner revoked" role="alert">
       <p class="big">CARD REVOKED — DO NOT ACCEPT</p>
-      <p>Report to the Office of the Registrar, Crawford University.</p>
+      <p>Report to the ID Card Unit.</p>
     </div>`;
 }
 
@@ -39,6 +52,7 @@ function valid(record) {
 }
 
 async function check() {
+  showLoading();
   if (!UUID.test(token)) return invalid();
   try {
     const snapshot = await get(ref(rtdb, `idcard/verify/${token}`));
@@ -49,6 +63,8 @@ async function check() {
     invalid();
   } catch {
     result.innerHTML = `<p class="banner error">Could not reach the verification service. Please try again.</p>`;
+  } finally {
+    hideLoading();
   }
 }
 

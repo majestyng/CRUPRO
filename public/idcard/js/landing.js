@@ -12,6 +12,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
 
 const notice = document.getElementById("notice");
+const loadingScreen = document.getElementById("loading-screen");
+const appElement = document.getElementById("app");
 
 const AUTH_MESSAGES = {
   "auth/invalid-credential": "Invalid email or password.",
@@ -21,18 +23,20 @@ const AUTH_MESSAGES = {
   "auth/email-already-in-use": "An account with this email already exists. Please sign in.",
   "auth/weak-password": "Password must be at least 8 characters, with a letter and a number.",
   "auth/too-many-requests": "Too many attempts. Please wait a few minutes and try again.",
-  "auth/network-request-failed": "Network error. Check your connection and try again.",
+  "auth/network-request-failed": "Network error. Please try again.",
 };
 
 function show(message, tone = "error") {
-  notice.hidden = false;
-  notice.className = `notice ${tone}`;
-  notice.textContent = message;
+  const el = document.getElementById("notice");
+  el.hidden = false;
+  el.className = `notice ${tone}`;
+  el.textContent = message;
 }
 
 function clearNotice() {
-  notice.hidden = true;
-  notice.textContent = "";
+  const el = document.getElementById("notice");
+  el.hidden = true;
+  el.textContent = "";
 }
 
 function errorText(error) {
@@ -60,6 +64,17 @@ document.querySelectorAll("[data-tab]").forEach((el) =>
 
 function passwordIsStrong(password) {
   return password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
+}
+
+// Show loading screen while checking auth state
+function showLoadingScreen() {
+  loadingScreen.hidden = false;
+  appElement.hidden = true;
+}
+
+function hideLoadingScreen() {
+  loadingScreen.hidden = true;
+  appElement.hidden = false;
 }
 
 document.getElementById("form-login").addEventListener("submit", async (event) => {
@@ -103,7 +118,7 @@ document.getElementById("form-admin").addEventListener("submit", async (event) =
     const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
     if (!isAdminUser(credential.user)) {
       await signOut(auth);
-      show("403 Forbidden: this email is not an authorised Registry Admin.");
+      show(`403 Forbidden: this email is not an authorised ID Card Unit Admin.`);
       setBusy(form, false);
       return;
     }
@@ -133,15 +148,28 @@ document.getElementById("form-forgot").addEventListener("submit", async (event) 
   form.reset();
 });
 
+// Show loading screen initially, hide after auth state check
 let firstCheck = true;
 onAuthStateChanged(auth, (user) => {
   if (firstCheck && user) {
+    // User is already signed in - hide loading screen and redirect
+    hideLoadingScreen();
     window.location.replace(isAdminUser(user) ? "/idcard/admin/" : "/idcard/dashboard/");
+  } else if (firstCheck) {
+    // No user yet - still hide loading after check
+    hideLoadingScreen();
   }
   firstCheck = false;
 });
 
+// Also handle navigation with tab parameter
 const requested = new URLSearchParams(window.location.search).get("tab");
 if (requested && document.querySelector(`[data-tab-panel="${requested}"]`)) {
   selectTab(requested);
 }
+
+// Initially hide app content, show loading screen
+document.addEventListener("DOMContentLoaded", () => {
+  loadingScreen.hidden = false;
+  appElement.hidden = true;
+});

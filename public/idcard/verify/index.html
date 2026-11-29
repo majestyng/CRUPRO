@@ -6,16 +6,24 @@
   <meta name="robots" content="noindex" />
   <title>Verify Staff ID Card | Crawford University</title>
   <link rel="stylesheet" href="/idcard/idcard.css" />
+  <script src="/idcard/vendor/qrcode.js"></script>
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="/idcard/">
-      <span class="logo">CU</span>
+      <img class="logo-img" src="/idcard/logo.jpeg" alt="Crawford University Logo" width="40" height="40">
       <span><strong>Crawford University</strong><small>Staff ID Verification</small></span>
     </a>
   </header>
 
   <main class="page narrow">
+    <div id="loading-screen" class="loading-screen" hidden>
+      <div class="loader">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </div>
     <div id="result" class="verify-result">
       <p class="hint">Checking card…</p>
     </div>

@@ -11,18 +11,21 @@
 <body>
   <header class="site-header">
     <a class="brand" href="/idcard/">
-      <span class="logo">CU</span>
+      <img class="logo-img" src="/idcard/logo.jpeg" alt="Crawford University Logo" width="40" height="40">
       <span><strong>Crawford University</strong><small>Staff ID Card Portal</small></span>
     </a>
     <a class="back-link" href="/">&larr; Back to PRO Office Portal</a>
   </header>
 
   <main class="page narrow">
-    <div class="hero">
-      <div class="hero-badge">Crawford University PRO Office</div>
-      <h1>🪪 Staff ID Card Portal</h1>
-      <p class="lead">Apply for, track and download your official Crawford University staff ID card.</p>
+    <div id="loading-screen" class="loading-screen" hidden>
+      <div class="loader">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
     </div>
+    <div id="app" class="page-content"></div>
 
     <section class="panel">
       <nav class="tabs" role="tablist">

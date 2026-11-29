@@ -12,7 +12,7 @@ export const OTHER = "OTHER";
 export const DEPARTMENT_GROUPS = [
   {
     label: "Administrative / Non-Academic Units",
-    options: ["VC Office", "Registry", "Bursary", "Library", "Security"],
+    options: ["VC Office", "ID Card Unit", "Bursary", "Library", "Security"],
   },
   {
     label: "Academic Departments",
@@ -189,4 +189,11 @@ export function loadImage(src) {
     image.onerror = () => reject(new Error("Could not read this image."));
     image.src = src;
   });
+}
+
+// Text replacements for "Registry" / "Office of the Registrar" -> "ID Card Unit"
+export function replaceRegistry(text) {
+  return text
+    .replace(/Office of the Registrar/gi, "ID Card Unit")
+    .replace(/Registry/gi, "ID Card Unit");
 }
