@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+:root {
+  --brand: #0f6b3a;
+  --brand-light: #8bc34a;
+}
+
+body {
+  background: #f1f5f1;
+  color: #0f172a;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+@page cr80 {
+  size: 85.6mm 53.98mm;
+  margin: 0;
+}
+
+@page a4 {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-card {
+    width: 85.6mm;
+    height: 53.98mm;
+    overflow: hidden;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .print-card:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .print-card > * {
+    width: 100%;
+    height: 100%;
+  }
+
+  .a4-sheet {
+    page: a4;
+    width: 210mm;
+    height: 297mm;
+    padding: 24mm 14.4mm;
+    display: grid;
+    grid-template-columns: 85.6mm 85.6mm;
+    column-gap: 10mm;
+    row-gap: 10mm;
+    align-content: start;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .a4-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .a4-cell {
+    width: 85.6mm;
+    height: 53.98mm;
+    outline: 0.2mm dashed #555555;
+    outline-offset: 2mm;
+  }
+
+  .a4-cell > * {
+    width: 100%;
+    height: 100%;
+  }
+}
