@@ -61,8 +61,8 @@
       "staffIndex": {
         "$key": {
           ".read": "auth != null",
-          ".write": "auth != null && (!data.exists() || data.val() == auth.uid)",
-          ".validate": "newData.val() == auth.uid"
+          ".write": "auth != null && (!data.exists() || data.val() == auth.uid || (auth.token.email == 'folafeye@gmail.com' || auth.token.email == 'majolat2000@gmail.com'))",
+          ".validate": "newData.val() == auth.uid || (auth.token.email == 'folafeye@gmail.com' || auth.token.email == 'majolat2000@gmail.com')"
         }
       },
       "verify": {
