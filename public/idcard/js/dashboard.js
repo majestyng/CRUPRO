@@ -283,7 +283,7 @@ function drawSignatureImage(dataUrl) {
 }
 
 function renderStatus(app) {
-  const status = app?.status ?? "DRAFT";
+  const status = String(app?.status ?? "DRAFT").toUpperCase();
   state.editable = !app || EDITABLE.includes(status);
 
   const badge = $("#status-badge");
@@ -324,7 +324,7 @@ function renderStatus(app) {
     closed.innerHTML = `<strong>This application was rejected.</strong>${app?.feedback ? `<br><strong>Reason:</strong> ${esc(app.feedback)}` : "<br>No reason was provided."}<br>Contact the ID Card Unit for assistance.`;
   } else if (status === "REVOKED") {
     closed.hidden = false;
-    closed.innerHTML = "<strong>Your ID card has been revoked.</strong><br>Please contact the ID Card Unit.";
+    closed.innerHTML = "<strong>Application status: CARD REVOKED</strong><br>Your issued ID card is no longer active. Please contact the ID Card Unit.";
   }
 
   const showCard = status === "APPROVED" && app?.verificationToken && app?.issuedAt;
@@ -566,14 +566,21 @@ onAuthStateChanged(auth, (user) => {
   state.uid = user.uid;
   $("#user-name").textContent = user.displayName || user.email;
 
-  onValue(ref(rtdb, `idcard/applications/${user.uid}`), (snapshot) => {
-    const app = snapshot.val();
-    state.app = app;
-    renderStatus(app);
-    if (!state.loaded) {
-      populateForm(app?.details);
-      state.loaded = true;
-    }
-    refreshPreview();
-  });
+  onValue(
+    ref(rtdb, `idcard/applications/${user.uid}`),
+    (snapshot) => {
+      const app = snapshot.val();
+      state.app = app;
+      renderStatus(app);
+      if (!state.loaded) {
+        populateForm(app?.details);
+        state.loaded = true;
+      }
+      refreshPreview();
+    },
+    (error) => {
+      state.app = null;
+      setMessage(`Could not load your application status: ${error.message}`);
+    },
+  );
 });
