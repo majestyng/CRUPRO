@@ -19,6 +19,13 @@ import {
   qrDataUrl,
   verificationUrl,
   replaceRegistry,
+  cropRect,
+  PASSPORT_W,
+  PASSPORT_H,
+  MIN_PHOTO_WIDTH,
+  removeLightBackground,
+  readFileAsDataUrl,
+  loadImage,
 } from "/idcard/js/common.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
 import { onValue } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-database.js";
@@ -116,7 +123,7 @@ function validate(v, final) {
     [v.department, (x) => x.length >= 2 && x.length <= 60, "Select your department or enter your unit name."],
     [v.bloodGroup, (x) => BLOOD_GROUPS.includes(x), "Select a valid blood group."],
     [v.phone, (x) => /^\+?[0-9 ()-]{7,20}$/.test(x), "Enter a valid phone number."],
-    [v.institutionalEmail, (x) => x.length <= 120 && /^[^@\\s]+@[^@\\s]+\.[^@\\s]+$/.test(x), "Enter a valid institutional email."],
+    [v.institutionalEmail, (x) => /^[a-z0-9]+(?:[._-][a-z0-9]+)+@crawforduniversity\.edu\.ng$/i.test(x), "Use your institutional email, e.g. first.last@crawforduniversity.edu.ng."],
   ];
 
   if (v.departmentChoice && v.departmentChoice !== OTHER && !DEPARTMENT_OPTIONS.includes(v.departmentChoice)) {
@@ -406,7 +413,7 @@ function bindPhoto() {
       return;
     }
     try {
-      const img = await loadFileAsDataUrl(file);
+      const img = await loadImage(await readFileAsDataUrl(file));
       if (img.naturalWidth < MIN_PHOTO_WIDTH) {
         error.textContent = `Photograph is too small. Use an image at least ${MIN_PHOTO_WIDTH}px wide.`;
         return;
@@ -500,7 +507,7 @@ function bindSignature() {
       return;
     }
     try {
-      const img = await loadFileAsDataUrl(file);
+      const img = await loadImage(await readFileAsDataUrl(file));
       const scale = Math.min(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight, 1);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, img.naturalWidth * scale, img.naturalHeight * scale);
