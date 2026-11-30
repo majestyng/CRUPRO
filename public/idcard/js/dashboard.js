@@ -290,7 +290,11 @@ function renderStatus(app) {
   badge.textContent = STATUS_LABELS[status];
   badge.className = `badge s-${status}`;
   $("#status-line").textContent = app
-    ? `Application ${status === "APPROVED" ? "approved" : "status"}: ${STATUS_LABELS[status]}`
+    ? status === "APPROVED"
+      ? app.reinstatedAt
+        ? `Card reinstated on ${formatDate(app.reinstatedAt)} · Active`
+        : `Application approved on ${app.issuedAt ? formatDate(app.issuedAt) : "—"} · Active`
+      : `Application status: ${STATUS_LABELS[status]}`
     : "Fill in your details below to apply for your staff ID card.";
 
   const feedback = $("#feedback");
@@ -299,6 +303,14 @@ function renderStatus(app) {
     feedback.hidden = false;
     feedback.className = "banner warn";
     feedback.innerHTML = `<strong>The ID Card Unit has requested changes:</strong><br>${esc(app.feedback)}<br><span class="hint">Update the fields below and resubmit.</span>`;
+  } else if (status === "APPROVED" && app?.reinstatedAt) {
+    feedback.hidden = false;
+    feedback.className = "banner info";
+    feedback.innerHTML = `<strong>Your ID card was reinstated.</strong><br>Your card is active again as of ${esc(formatDate(app.reinstatedAt))}.`;
+  } else if (status === "APPROVED") {
+    feedback.hidden = false;
+    feedback.className = "banner info";
+    feedback.innerHTML = `<strong>Your application was approved.</strong><br>Your ID card was issued on ${esc(app?.issuedAt ? formatDate(app.issuedAt) : "—")} and is active.`;
   } else if (status === "SUBMITTED") {
     feedback.hidden = false;
     feedback.className = "banner info";
@@ -309,7 +321,7 @@ function renderStatus(app) {
   closed.hidden = true;
   if (status === "REJECTED") {
     closed.hidden = false;
-    closed.innerHTML = `<strong>This application was rejected.</strong>${app?.feedback ? `<br>Reason: ${esc(app.feedback)}` : ""}<br>Contact the ID Card Unit for assistance.`;
+    closed.innerHTML = `<strong>This application was rejected.</strong>${app?.feedback ? `<br><strong>Reason:</strong> ${esc(app.feedback)}` : "<br>No reason was provided."}<br>Contact the ID Card Unit for assistance.`;
   } else if (status === "REVOKED") {
     closed.hidden = false;
     closed.innerHTML = "<strong>Your ID card has been revoked.</strong><br>Please contact the ID Card Unit.";

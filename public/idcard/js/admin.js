@@ -210,6 +210,7 @@ async function approve() {
     [`${base}/issuedAt`]: issuedAt,
     [`${base}/verificationToken`]: token,
     [`${base}/feedback`]: null,
+    [`${base}/reinstatedAt`]: null,
     [`idcard/verify/${token}`]: {
       status: "APPROVED",
       fullName: `${d.otherNames ?? ""} ${d.surname ?? ""}`.trim().toUpperCase(),
@@ -263,7 +264,10 @@ async function setRevocation(status) {
   const uid = state.selectedUid;
   const app = state.apps[uid];
   const token = app?.verificationToken;
-  const updates = { [`idcard/applications/${uid}/status`]: status };
+  const updates = {
+    [`idcard/applications/${uid}/status`]: status,
+    [`idcard/applications/${uid}/reinstatedAt`]: status === "APPROVED" ? Date.now() : null,
+  };
   if (token) updates[`idcard/verify/${token}/status`] = status;
   const isRevoke = status === "REVOKED";
   if (isRevoke ? app?.status !== "APPROVED" : app?.status !== "REVOKED") {
