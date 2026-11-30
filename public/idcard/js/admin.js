@@ -11,6 +11,9 @@ import {
   printCardSheet,
   esc,
   formatDate,
+  qrDataUrl,
+  verificationUrl,
+  staffKey,
   isAdminUser,
   replaceRegistry,
 } from "/idcard/js/common.js";
@@ -19,6 +22,18 @@ import { onValue } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-data
 
 const $ = (selector) => document.querySelector(selector);
 const state = { apps: {}, selectedUid: null, audit: {} };
+const loadingScreen = $("#loading-screen");
+const adminApp = $("#admin-app");
+
+function showLoadingScreen() {
+  loadingScreen.hidden = false;
+  adminApp.hidden = true;
+}
+
+function hideLoadingScreen() {
+  loadingScreen.hidden = true;
+  adminApp.hidden = false;
+}
 
 function fmt(ms) {
   return ms ? new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }).format(new Date(ms)) : "—";
@@ -84,7 +99,7 @@ async function selectApp(uid) {
   const d = app.details ?? {};
   $("#d-name").textContent = `${d.otherNames ?? ""} ${d.surname ?? ""}`.trim();
   $("#d-meta").textContent = `Applicant uid ${uid.slice(0, 8)}… · Updated ${fmt(app.updatedAt)}`;
-  const badge = $("#d-status`);
+  const badge = $("#d-status");
   badge.textContent = STATUS_LABELS[app.status] ?? app.status;
   badge.className = `badge s-${app.status}`;
   $("#d-staff").textContent = d.staffNumber ?? "—";
@@ -92,7 +107,7 @@ async function selectApp(uid) {
   $("#d-designation").textContent = d.designation ?? "—";
   $("#d-department").textContent = d.department ?? "—";
   $("#d-phone").textContent = d.phone ?? "—";
-  $("#d-email").textContent = d.email ?? "—";
+  $("#d-email").textContent = d.institutionalEmail ?? "—";
   setImage("#d-photo", d.photo);
   setImage("#d-signature", d.signature);
 
@@ -314,8 +329,10 @@ function bind() {
 }
 
 bind();
+showLoadingScreen();
 
 onAuthStateChanged(auth, (user) => {
+  hideLoadingScreen();
   if (!user) {
     window.location.replace("/idcard/");
     return;
