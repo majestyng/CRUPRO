@@ -266,27 +266,35 @@ async function deleteApplication() {
   
   if (!confirm("Are you sure you want to delete this application?")) return;
   
-  // Delete the application and its verification token
-  const updates = {
-    [`idcard/applications/${uid}`]: null,
-  };
-  if (app.verificationToken) {
-    updates[`idcard/verify/${app.verificationToken}`] = null;
-  }
-  // Also clean up staff index
-  if (app.details?.staffNumber) {
-    const key = staffKey(app.details.staffNumber);
-    updates[`idcard/staffIndex/${key}`] = null;
-  }
-  
-  await decide(updates, "DELETED", null, "Application deleted successfully.");
-  // Refresh the queue after deletion
-  if (state.selectedUid) {
+  try {
+    // Delete the application and its verification token
+    const updates = {
+      [`idcard/applications/${uid}`]: null,
+    };
+    if (app.verificationToken) {
+      updates[`idcard/verify/${app.verificationToken}`] = null;
+    }
+    // Also clean up staff index
+    if (app.details?.staffNumber) {
+      const key = staffKey(app.details.staffNumber);
+      updates[`idcard/staffIndex/${key}`] = null;
+    }
+    
+    await update(ref(rtdb), updates);
+    flash("Application deleted successfully.");
+    // Refresh the queue after deletion
     renderQueue();
     if (state.selectedUid === uid) {
       $("#detail-empty").hidden = false;
       $("#detail").hidden = true;
     }
+  } catch (error) {
+    console.error("Delete failed:", error);
+    setDecisionMessage(
+      error?.code === "PERMISSION_DENIED"
+        ? "Permission denied. Database rules may not have propagated yet. Try again in a minute, or check Firebase Console > Realtime Database > Rules."
+        : "Delete failed: " + (error?.message || "Unknown error"),
+    );
   }
 }
 
