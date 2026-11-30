@@ -123,7 +123,7 @@ function validate(v, final) {
     [v.department, (x) => x.length >= 2 && x.length <= 60, "Select your department or enter your unit name."],
     [v.bloodGroup, (x) => BLOOD_GROUPS.includes(x), "Select a valid blood group."],
     [v.phone, (x) => /^\+?[0-9 ()-]{7,20}$/.test(x), "Enter a valid phone number."],
-    [v.institutionalEmail, (x) => /^[a-z0-9]+(?:[._-][a-z0-9]+)+@crawforduniversity\.edu\.ng$/i.test(x), "Use your institutional email, e.g. first.last@crawforduniversity.edu.ng."],
+    [v.institutionalEmail, (x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x), "Enter a valid email address."],
   ];
 
   if (v.departmentChoice && v.departmentChoice !== OTHER && !DEPARTMENT_OPTIONS.includes(v.departmentChoice)) {
@@ -404,7 +404,7 @@ function bindPhoto() {
     error.textContent = "";
     const file = input.files?.[0];
     if (!file) return;
-    if (!["image/jpeg", "image/png"].includes(file.type)) {
+    if (file.type && !["image/jpeg", "image/png"].includes(file.type) && !/\.(jpe?g|png)$/i.test(file.name)) {
       error.textContent = "Upload a JPG or PNG photograph.";
       return;
     }
@@ -453,7 +453,17 @@ function bindSignature() {
     };
   };
   const commit = () => {
-    state.signature = canvas.toDataURL("image/png");
+    let source = canvas;
+    let dataUrl = canvas.toDataURL("image/png");
+    for (let step = 0; dataUrl.length > MAX_SIGNATURE_CHARS && step < 6; step += 1) {
+      const smaller = document.createElement("canvas");
+      smaller.width = Math.max(320, Math.round(source.width * 0.8));
+      smaller.height = Math.max(104, Math.round(source.height * 0.8));
+      smaller.getContext("2d").drawImage(source, 0, 0, smaller.width, smaller.height);
+      source = smaller;
+      dataUrl = smaller.toDataURL("image/png");
+    }
+    state.signature = dataUrl;
     $("#sig-state").textContent = "Signature captured";
     refreshPreview();
   };
@@ -498,7 +508,7 @@ function bindSignature() {
     error.textContent = "";
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!["image/jpeg", "image/png"].includes(file.type)) {
+    if (file.type && !["image/jpeg", "image/png"].includes(file.type) && !/\.(jpe?g|png)$/i.test(file.name)) {
       error.textContent = "Upload a JPG or PNG image of your signature.";
       return;
     }

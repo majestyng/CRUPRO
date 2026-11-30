@@ -44,7 +44,7 @@
               ".validate": "newData.isString() && newData.val().matches(/^\\+?[0-9 ()-]{7,20}$/)"
             },
             "institutionalEmail": {
-              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9]+([._-][A-Za-z0-9]+)+@crawforduniversity\\.edu\\.ng$/)"
+              ".validate": "newData.isString() && newData.val().length <= 120 && newData.val().matches(/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/)"
             },
             "photo": {
               ".validate": "newData.isString() && newData.val().length <= 300000 && newData.val().matches(/^data:image\\/(jpeg|png);base64,/)"
