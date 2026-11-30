@@ -286,40 +286,40 @@ async function deleteApplication() {
   const uid = state.selectedUid;
   const app = state.apps[uid];
   if (!app) return setDecisionMessage("No application selected.");
-  
+
   if (!confirm("Delete this application permanently? The applicant will be able to apply again afterwards.")) return;
-  
+
+  const updates = { [`idcard/applications/${uid}`]: null };
+  if (app.verificationToken) updates[`idcard/verify/${app.verificationToken}`] = null;
+
   try {
-    // Delete the application and its verification token
-    const updates = {
-      [`idcard/applications/${uid}`]: null,
-    };
-    if (app.verificationToken) {
-      updates[`idcard/verify/${app.verificationToken}`] = null;
-    }
-    // Also clean up staff index
-    if (app.details?.staffNumber) {
-      const key = staffKey(app.details.staffNumber);
-      updates[`idcard/staffIndex/${key}`] = null;
-    }
-    
     await update(ref(rtdb), updates);
-    flash("Application deleted successfully.");
-    // Refresh the queue after deletion
-    renderQueue();
-    if (state.selectedUid === uid) {
-      $("#detail-empty").hidden = false;
-      $("#detail").hidden = true;
-    }
   } catch (error) {
     console.error("Delete failed:", error);
     setDecisionMessage(
       error?.code === "PERMISSION_DENIED"
-        ? "Permission denied. Database rules may not have propagated yet. Try again in a minute, or check Firebase Console > Realtime Database > Rules."
-        : "Delete failed: " + (error?.message || "Unknown error"),
+        ? "Permission denied: only the Registry admins can delete applications. Make sure you are signed in with an admin account."
+        : `Delete failed: ${error?.message || "unknown error"}`,
+      "error",
     );
+    return;
   }
+
+  if (app.details?.staffNumber) {
+    try {
+      await update(ref(rtdb), { [`idcard/staffIndex/${staffKey(app.details.staffNumber)}`]: null });
+    } catch (error) {
+      console.warn("Staff number index cleanup failed:", error);
+    }
+  }
+
+  state.selectedUid = null;
+  $("#detail-empty").hidden = false;
+  $("#detail").hidden = true;
+  renderQueue();
+  flash("Application deleted. The applicant can now apply again.");
 }
+
 
 function bind() {
   $("#filter-status").addEventListener("change", renderQueue);
