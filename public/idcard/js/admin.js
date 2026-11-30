@@ -148,7 +148,7 @@ function renderDecisions(app) {
   $("#approve").hidden = s !== "SUBMITTED";
   $("#changes-form").hidden = s !== "SUBMITTED";
   $("#reject-form").hidden = s !== "SUBMITTED";
-  $("#delete").hidden = s !== "APPROVED" && s !== "REVOKED";
+  $("#delete").hidden = false;
   $("#revoke").hidden = s !== "APPROVED";
   $("#reinstate").hidden = s !== "REVOKED";
   $("#decisions").querySelector("h3").hidden = s === "APPROVED" || s === "REVOKED" || s === "SUBMITTED";
@@ -183,6 +183,7 @@ function auditEntry(action, note) {
 async function decide(updates, action, note, successText) {
   const uid = state.selectedUid;
   const key = push(ref(rtdb, "idcard/audit")).key;
+  updates[`idcard/applications/${uid}/decidedAt`] = Date.now();
   updates[`idcard/audit/${key}`] = auditEntry(action, note);
   try {
     await update(ref(rtdb), updates);
@@ -286,7 +287,7 @@ async function deleteApplication() {
   const app = state.apps[uid];
   if (!app) return setDecisionMessage("No application selected.");
   
-  if (!confirm("Are you sure you want to delete this application?")) return;
+  if (!confirm("Delete this application permanently? The applicant will be able to apply again afterwards.")) return;
   
   try {
     // Delete the application and its verification token

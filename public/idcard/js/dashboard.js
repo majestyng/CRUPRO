@@ -171,6 +171,10 @@ async function save(mode) {
     setMessage(error);
     return;
   }
+  if (state.app && !EDITABLE.includes(String(state.app.status).toUpperCase())) {
+    setMessage("You already have an application on file. Its status is shown above.");
+    return;
+  }
 
   setBusy(true);
   try {
@@ -198,6 +202,7 @@ async function save(mode) {
     } else if (final) {
       updates[`${base}/status`] = "SUBMITTED";
     }
+    if (final) updates[`${base}/submittedAt`] = Date.now();
 
     await update(ref(rtdb), updates);
     setMessage(final ? "Application submitted. Editing is locked until the ID Card Unit responds." : "Draft saved.", "ok");
@@ -282,6 +287,25 @@ function drawSignatureImage(dataUrl) {
   });
 }
 
+function renderTimeline(app, status) {
+  const el = $("#timeline");
+  if (!app) {
+    el.hidden = true;
+    return;
+  }
+  const rows = [];
+  if (app.submittedAt) rows.push(["Submitted", formatDate(app.submittedAt)]);
+  if (app.decidedAt) rows.push(["Last decision", formatDate(app.decidedAt)]);
+  if (status === "APPROVED" && app.issuedAt) rows.push(["Card issued", formatDate(app.issuedAt)]);
+  if (app.reinstatedAt) rows.push(["Reinstated", formatDate(app.reinstatedAt)]);
+  el.hidden = false;
+  el.innerHTML = `<h2>Application history</h2>
+    <ul class="timeline-list">
+      <li><strong>Current status:</strong> ${esc(STATUS_LABELS[status] ?? status)}</li>
+      ${rows.map(([label, value]) => `<li><strong>${esc(label)}:</strong> ${esc(value)}</li>`).join("")}
+    </ul>`;
+}
+
 function renderStatus(app) {
   const status = String(app?.status ?? "DRAFT").toUpperCase();
   state.editable = !app || EDITABLE.includes(status);
@@ -330,6 +354,7 @@ function renderStatus(app) {
   const showCard = status === "APPROVED" && app?.verificationToken && app?.issuedAt;
   $("#approved").hidden = !showCard;
   if (showCard) renderApproved(app);
+  renderTimeline(app, status);
 
   form.hidden = !(state.editable || status === "SUBMITTED");
   $("#fields").disabled = !state.editable;

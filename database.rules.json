@@ -20,6 +20,10 @@
             ".write": "(auth != null && auth.uid === $uid && (!data.exists() || data.val() == 'DRAFT' || data.val() == 'CHANGES_REQUESTED') && (newData.val() == 'DRAFT' || newData.val() == 'SUBMITTED')) || (auth != null && (auth.token.email == 'folafeye@gmail.com' || auth.token.email == 'majolat2000@gmail.com'))",
             ".validate": "newData.val() == 'DRAFT' || newData.val() == 'SUBMITTED' || newData.val() == 'CHANGES_REQUESTED' || newData.val() == 'APPROVED' || newData.val() == 'REJECTED' || newData.val() == 'REVOKED'"
           },
+          "submittedAt": {
+            ".write": "auth != null && auth.uid === $uid && (!data.parent().child('status').exists() || data.parent().child('status').val() == 'DRAFT' || data.parent().child('status').val() == 'CHANGES_REQUESTED')",
+            ".validate": "newData.isNumber()"
+          },
           "feedback": {
             ".write": "auth != null && (auth.token.email == 'folafeye@gmail.com' || auth.token.email == 'majolat2000@gmail.com')",
             ".validate": "newData.isString() && newData.val().length <= 500"
