@@ -21,7 +21,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.7.1/fi
 import { onValue } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-database.js";
 
 const $ = (selector) => document.querySelector(selector);
-const state = { apps: {}, selectedUid: null, audit: {} };
+const state = { apps: {}, selectedUid: null, audit: {}, card: null };
 const loadingScreen = $("#loading-screen");
 const adminApp = $("#admin-app");
 
@@ -129,6 +129,9 @@ async function selectApp(uid) {
   };
   $("#d-front").innerHTML = cardFrontHtml(data);
   $("#d-back").innerHTML = cardBackHtml(qr);
+  state.card = app.status === "APPROVED" ? { data, qr } : null;
+  $("#d-print-actions").hidden = !state.card;
+  $("#d-print-hint").hidden = !state.card;
 
   renderDecisions(app);
   renderAudit(uid);
@@ -322,6 +325,15 @@ function bind() {
   $("#delete").addEventListener("click", deleteApplication);
   $("#revoke").addEventListener("click", () => setRevocation("REVOKED"));
   $("#reinstate").addEventListener("click", () => setRevocation("APPROVED"));
+  $("#admin-print-cr80").addEventListener("click", () => {
+    if (state.card) printCardSheet(state.card.data, state.card.qr, "cr80");
+  });
+  $("#admin-print-pdf").addEventListener("click", () => {
+    if (state.card) printCardSheet(state.card.data, state.card.qr, "cr80");
+  });
+  $("#admin-print-a4").addEventListener("click", () => {
+    if (state.card) printCardSheet(state.card.data, state.card.qr, "a4");
+  });
   $("#sign-out").addEventListener("click", async () => {
     await signOut(auth);
     window.location.href = "/idcard/";
