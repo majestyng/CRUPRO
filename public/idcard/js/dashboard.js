@@ -580,7 +580,11 @@ onAuthStateChanged(auth, (user) => {
     },
     (error) => {
       state.app = null;
-      setMessage(`Could not load your application status: ${error.message}`);
+      const banner = $("#feedback");
+      banner.hidden = false;
+      banner.className = "banner error";
+      banner.textContent = "We could not load your application status. Please refresh the page. If this persists, contact the ID Card Unit.";
+      console.error("Application read failed:", error);
     },
   );
 });
