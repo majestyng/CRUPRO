@@ -2,6 +2,7 @@ import {
   auth,
   rtdb,
   ref,
+  get,
   update,
   push,
   signOut,
