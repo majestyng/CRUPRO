@@ -14,7 +14,7 @@ try {
     }
 
     # 2. Push to GitHub
-    Write-Host "🚀 Pushing to GitHub (https://github.com/majolat2000/CRUPRO.git)..." -ForegroundColor Cyan
+    Write-Host "🚀 Pushing to GitHub (https://github.com/majestyng/CRUPRO.git)..." -ForegroundColor Cyan
     git push origin main
     Write-Host "✅ GitHub push complete!" -ForegroundColor Green
 
