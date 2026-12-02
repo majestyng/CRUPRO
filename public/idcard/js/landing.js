@@ -4,6 +4,7 @@ import {
   createUserWithEmailAndPassword,
   updateProfile,
   onAuthStateChanged,
+  sendPasswordResetEmail,
 } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
 
 // Base URL of the serverless API that sends OTP emails via Resend.
@@ -126,8 +127,18 @@ async function postJson(path, body) {
   return { ok: response.ok, status: response.status, data };
 }
 
+// Thrown when the mail API cannot be reached at all (not deployed yet, or offline).
+class ApiUnavailable extends Error {}
+
 async function requestCode(email) {
-  const { ok, data } = await postJson("/api/request-otp", { email });
+  let result;
+  try {
+    result = await postJson("/api/request-otp", { email });
+  } catch (_) {
+    throw new ApiUnavailable();
+  }
+  if (result.status === 404 || result.status >= 502) throw new ApiUnavailable();
+  const { ok, data } = result;
   if (!ok && data?.error === "rate_limited") {
     throw new Error("Too many code requests. Please wait a few minutes and try again.");
   }
@@ -149,7 +160,16 @@ document.getElementById("form-forgot").addEventListener("submit", async (event) 
     show("If an account exists for that email, a 6-digit code is on its way. Check your inbox and spam folder.", "ok");
     form.reset();
   } catch (error) {
-    show(error.message);
+    if (error instanceof ApiUnavailable) {
+      // Fallback: Firebase's built-in reset link, so staff are never locked out.
+      try {
+        await sendPasswordResetEmail(auth, trimmed);
+      } catch (_) {}
+      show("If an account exists for that email, a password reset link is on its way. Check your inbox.", "ok");
+      form.reset();
+    } else {
+      show(error.message);
+    }
   } finally {
     setBusy(form, false);
   }

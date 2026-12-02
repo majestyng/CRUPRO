@@ -21,7 +21,7 @@ try {
     # 3. Deploy to Firebase Hosting
     Write-Host "🌐 Deploying to Firebase Hosting (https://cruprosite.web.app)..." -ForegroundColor Cyan
     $env:NODE_OPTIONS = "--dns-result-order=ipv4first --use-system-ca"
-    npx -y firebase-tools@latest deploy --only hosting --project cruprosite
+    npx -y firebase-tools@latest deploy --only "hosting,database" --project cruprosite
 
     Write-Host "🎉 Successfully deployed! Your site is live at:" -ForegroundColor Green
     Write-Host "👉 https://cruprosite.web.app" -ForegroundColor Yellow
