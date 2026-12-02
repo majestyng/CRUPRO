@@ -15,24 +15,47 @@ import {
   verificationUrl,
   staffKey,
   isAdminUser,
-  replaceRegistry,
 } from "/idcard/js/common.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
+import { onAuthStateChanged, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
 import { onValue } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-database.js";
 
 const $ = (selector) => document.querySelector(selector);
-const state = { apps: {}, selectedUid: null, audit: {}, card: null };
+const state = { apps: {}, selectedUid: null, audit: {}, card: null, listening: false };
 const loadingScreen = $("#loading-screen");
 const adminApp = $("#admin-app");
+const adminLogin = $("#admin-login");
 
 function showLoadingScreen() {
   loadingScreen.hidden = false;
   adminApp.hidden = true;
+  adminLogin.hidden = true;
 }
 
-function hideLoadingScreen() {
+function showLogin(message) {
   loadingScreen.hidden = true;
+  adminApp.hidden = true;
+  adminLogin.hidden = false;
+  $("#admin-email").hidden = true;
+  $("#sign-out").hidden = true;
+  const el = $("#login-notice");
+  if (message) {
+    el.hidden = false;
+    el.className = "notice error";
+    el.textContent = message;
+  } else {
+    el.hidden = true;
+    el.textContent = "";
+  }
+}
+
+function showDashboard(user) {
+  loadingScreen.hidden = true;
+  adminLogin.hidden = true;
   adminApp.hidden = false;
+  const pill = $("#admin-email");
+  pill.hidden = false;
+  pill.textContent = user.email;
+  $("#sign-out").hidden = false;
 }
 
 function fmt(ms) {
@@ -191,7 +214,7 @@ async function decide(updates, action, note, successText) {
   } catch (error) {
     setDecisionMessage(
       error?.code === "PERMISSION_DENIED"
-        ? `Permission denied. Only the ${replaceRegistry("Admin Admins")} can make this decision.`
+        ? "Permission denied. Only the ID Card admins can make this decision."
         : "Could not save the decision. Check your connection and try again.",
     );
   }
@@ -331,17 +354,38 @@ function bind() {
   $("#revoke").addEventListener("click", () => setRevocation("REVOKED"));
   $("#reinstate").addEventListener("click", () => setRevocation("APPROVED"));
   $("#admin-print-cr80").addEventListener("click", () => {
-    if (state.card) printCardSheet(state.card.data, state.card.qr, "cr80");
-  });
-  $("#admin-print-pdf").addEventListener("click", () => {
-    if (state.card) printCardSheet(state.card.data, state.card.qr, "cr80");
-  });
-  $("#admin-print-a4").addEventListener("click", () => {
-    if (state.card) printCardSheet(state.card.data, state.card.qr, "a4");
+    if (state.card) printCardSheet(state.card.data, state.card.qr);
   });
   $("#sign-out").addEventListener("click", async () => {
     await signOut(auth);
-    window.location.href = "/idcard/";
+    window.location.href = "/idcard/admin/";
+  });
+
+  $("#form-admin").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const { email, password } = Object.fromEntries(new FormData(form));
+    form.querySelectorAll("button, input").forEach((el) => (el.disabled = true));
+    try {
+      const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+      if (!isAdminUser(credential.user)) {
+        await signOut(auth);
+        showLogin("403 Forbidden: this email is not an authorised ID Card admin.");
+      }
+      // Success is handled by onAuthStateChanged below.
+    } catch (error) {
+      const map = {
+        "auth/invalid-credential": "Invalid email or password.",
+        "auth/wrong-password": "Invalid email or password.",
+        "auth/user-not-found": "Invalid email or password.",
+        "auth/invalid-email": "Enter a valid email address.",
+        "auth/too-many-requests": "Too many attempts. Please wait a few minutes and try again.",
+        "auth/network-request-failed": "Network error. Please try again.",
+      };
+      showLogin(map[error?.code] ?? "Something went wrong. Please try again.");
+    } finally {
+      form.querySelectorAll("button, input").forEach((el) => (el.disabled = false));
+    }
   });
 }
 
@@ -349,18 +393,18 @@ bind();
 showLoadingScreen();
 
 onAuthStateChanged(auth, (user) => {
-  hideLoadingScreen();
   if (!user) {
-    window.location.replace("/idcard/");
+    showLogin();
     return;
   }
   if (!isAdminUser(user)) {
-    $("#forbidden").hidden = false;
-    signOut(auth);
+    // A staff member is signed in — send them to their own dashboard.
+    window.location.replace("/idcard/dashboard/");
     return;
   }
-  $("#admin-email").textContent = user.email;
-  $("#admin-app").hidden = false;
+  showDashboard(user);
+  if (state.listening) return;
+  state.listening = true;
 
   onValue(ref(rtdb, "idcard/applications"), (snapshot) => {
     state.apps = snapshot.val() ?? {};

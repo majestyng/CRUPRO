@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex" />
   <title>ID Card Unit Review Queue | Crawford University</title>
-  <link rel="stylesheet" href="/idcard/idcard.css" />
-  <script src="/idcard/vendor/qrcode.js"></script>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="modulepreload" href="/firebase-config.js" />
+  <link rel="modulepreload" href="/idcard/js/common.js" />
+  <link rel="stylesheet" href="/idcard/idcard.css?v=20261202" />
+  <script src="/idcard/vendor/qrcode.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -15,8 +18,8 @@
       <span><strong>Crawford University</strong><small>ID Card Unit Review Queue</small></span>
     </a>
     <div class="header-right">
-      <span id="admin-email" class="user-pill"></span>
-      <button type="button" id="sign-out" class="btn ghost">Sign out</button>
+      <span id="admin-email" class="user-pill" hidden></span>
+      <button type="button" id="sign-out" class="btn ghost" hidden>Sign out</button>
     </div>
   </header>
 
@@ -29,6 +32,17 @@
         <span></span>
       </div>
     </div>
+
+    <section id="admin-login" class="panel narrow-panel" hidden>
+      <h2>Admin Sign In</h2>
+      <p class="hint">Restricted to authorised ID Card administrators.</p>
+      <div id="login-notice" class="notice" role="status" hidden></div>
+      <form id="form-admin" class="stack">
+        <label>Admin email<input name="email" type="email" required maxlength="120" autocomplete="email" /></label>
+        <label>Password<input name="password" type="password" required maxlength="128" autocomplete="current-password" /></label>
+        <button type="submit" class="btn primary block">Sign In as Admin</button>
+      </form>
+    </section>
 
     <section id="forbidden" class="banner error" hidden>
       <strong>403 Forbidden</strong><br>This area is restricted to the Registry Admins.
@@ -87,12 +101,10 @@
               <div class="page-head">
                 <h3>Live card preview</h3>
                 <div id="d-print-actions" class="actions" hidden>
-                  <button type="button" class="btn primary" id="admin-print-cr80">Print ID Card</button>
-                  <button type="button" class="btn" id="admin-print-pdf">Download Print-Ready PDF</button>
-                  <button type="button" class="btn" id="admin-print-a4">A4 Sheet (PVC printers)</button>
+                  <button type="button" class="btn primary" id="admin-print-cr80">Print ID Card (front &amp; back)</button>
                 </div>
               </div>
-              <p id="d-print-hint" class="hint" hidden>In the print dialog choose <strong>Save as PDF</strong>, set Margins to None, Scale to 100%, and turn off Headers and footers.</p>
+              <p id="d-print-hint" class="hint" hidden>Prints at actual card size, front on page 1 and back on page 2. For a PDF choose <strong>Save as PDF</strong>, set Margins to None, Scale to 100%, and turn off Headers and footers.</p>
               <div class="cards">
                 <div id="d-front"></div>
                 <div id="d-back"></div>
@@ -140,6 +152,7 @@
     <p class="portal-dev-credit">Developed by <a href="https://majolat2000.vercel.app" target="_blank" rel="noopener noreferrer">Majesty ↗</a></p>
   </footer>
 
-  <script type="module" src="/idcard/js/admin.js?v=20261130-6"></script>
+  <script src="/password-toggle.js?v=20261202" defer></script>
+  <script type="module" src="/idcard/js/admin.js?v=20261202"></script>
 </body>
 </html>

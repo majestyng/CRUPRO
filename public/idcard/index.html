@@ -6,7 +6,20 @@
   <meta name="robots" content="noindex" />
   <title>Staff ID Card Portal | Crawford University</title>
   <link rel="canonical" href="https://crawfordpro.com.ng/idcard" />
-  <link rel="stylesheet" href="/idcard/idcard.css" />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin />
+  <link rel="modulepreload" href="/firebase-config.js" />
+  <link rel="modulepreload" href="/idcard/js/common.js" />
+  <link rel="modulepreload" href="/idcard/js/landing.js" />
+  <link rel="stylesheet" href="/idcard/idcard.css?v=20261202" />
+  <script>
+    // Only show the loading screen for visitors who are likely already signed in.
+    try {
+      if (localStorage.getItem("idcard_session") === "true") {
+        document.documentElement.classList.add("resuming-session");
+      }
+    } catch (_) {}
+  </script>
 </head>
 <body>
   <header class="site-header">
@@ -18,20 +31,18 @@
   </header>
 
   <main class="page narrow">
-    <div id="loading-screen" class="loading-screen" hidden>
+    <div id="loading-screen" class="loading-screen session-only">
       <div class="loader">
         <span></span>
         <span></span>
         <span></span>
       </div>
     </div>
-    <div id="app" class="page-content"></div>
 
-    <section class="panel">
+    <section class="panel no-session-only" id="auth-panel">
       <nav class="tabs" role="tablist">
         <button type="button" class="tab active" data-tab="login">Staff Login</button>
         <button type="button" class="tab" data-tab="signup">Staff Sign Up</button>
-        <button type="button" class="tab" data-tab="admin">Admin Login</button>
       </nav>
 
       <div id="notice" class="notice" role="status" hidden></div>
@@ -52,17 +63,25 @@
         <button type="submit" class="btn primary block">Create Staff Account</button>
       </form>
 
-      <form id="form-admin" class="stack" data-tab-panel="admin" hidden>
-        <label>Admin email<input name="email" type="email" required maxlength="120" autocomplete="email" /></label>
-        <label>Password<input name="password" type="password" required maxlength="128" autocomplete="current-password" /></label>
-        <button type="submit" class="btn primary block">Sign In as Admin</button>
+      <!-- Step 1: request the one-time code -->
+      <form id="form-forgot" class="stack" data-tab-panel="forgot" hidden>
+        <p class="hint">Enter your account email. If it exists, we will email you a 6-digit code from
+          <strong>info@crawfordpro.com.ng</strong>.</p>
+        <label>Email<input name="email" type="email" required maxlength="120" autocomplete="email" /></label>
+        <button type="submit" class="btn primary block">Send Code</button>
+        <p class="center"><a href="#" data-tab="login">Back to sign in</a></p>
       </form>
 
-      <form id="form-forgot" class="stack" data-tab-panel="forgot" hidden>
-        <p class="hint">Enter your account email. If it exists, we will send a password reset link.</p>
-        <label>Email<input name="email" type="email" required maxlength="120" autocomplete="email" /></label>
-        <button type="submit" class="btn primary block">Send Reset Link</button>
-        <p class="center"><a href="#" data-tab="login">Back to sign in</a></p>
+      <!-- Step 2: enter the code and the new password -->
+      <form id="form-otp" class="stack" data-tab-panel="otp" hidden>
+        <p class="hint">We emailed a 6-digit code to <strong id="otp-email-label"></strong>. It expires in 15 minutes.</p>
+        <label>6-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" required
+          minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="000000" class="otp-input" /></label>
+        <label>New password<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" />
+          <span class="hint">At least 8 characters, with a letter and a number.</span></label>
+        <label>Confirm new password<input name="confirmPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password" /></label>
+        <button type="submit" class="btn primary block">Reset Password</button>
+        <p class="center"><a href="#" id="resend-otp">Send a new code</a> &middot; <a href="#" data-tab="login">Back to sign in</a></p>
       </form>
     </section>
   </main>
@@ -72,6 +91,7 @@
     <p class="portal-dev-credit">Developed by <a href="https://majolat2000.vercel.app" target="_blank" rel="noopener noreferrer">Majesty ↗</a></p>
   </footer>
 
-  <script type="module" src="/idcard/js/landing.js"></script>
+  <script src="/password-toggle.js?v=20261202" defer></script>
+  <script type="module" src="/idcard/js/landing.js?v=20261202"></script>
 </body>
 </html>

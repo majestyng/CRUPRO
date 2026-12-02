@@ -250,8 +250,9 @@ function populateForm(details) {
   form.elements.staffYear.value = year;
   form.elements.staffSerial.value = serial;
 
-  if (details.department && DEPARTMENT_OPTIONS.includes(details.department)) {
-    form.elements.departmentChoice.value = details.department;
+  const savedDept = details.department === "ID Card Unit" ? "Registry" : details.department;
+  if (savedDept && DEPARTMENT_OPTIONS.includes(savedDept)) {
+    form.elements.departmentChoice.value = savedDept;
   } else if (details.department) {
     form.elements.departmentChoice.value = "OTHER";
     form.elements.departmentOther.value = details.department;
@@ -385,9 +386,9 @@ async function renderApproved(app) {
   link.textContent = verificationUrl(app.verificationToken);
 }
 
-function printCard(layout) {
+function printCard() {
   if (!state.card) return;
-  printCardSheet(state.card.data, state.card.qr, layout);
+  printCardSheet(state.card.data, state.card.qr);
 }
 
 function bindFormEvents() {
@@ -406,9 +407,7 @@ function bindFormEvents() {
     window.location.href = "/idcard/";
   });
 
-  $("#print-cr80").addEventListener("click", () => printCard("cr80"));
-  $("#print-pdf").addEventListener("click", () => printCard("cr80"));
-  $("#print-a4").addEventListener("click", () => printCard("a4"));
+  $("#print-cr80").addEventListener("click", () => printCard());
 }
 
 function bindPhoto() {
@@ -583,11 +582,13 @@ bindSignature();
 refreshPreview();
 
 onAuthStateChanged(auth, (user) => {
-  hideLoadingScreen();
   if (!user) {
+    try { localStorage.removeItem("idcard_session"); } catch (_) {}
     window.location.replace("/idcard/");
     return;
   }
+  try { localStorage.setItem("idcard_session", "true"); } catch (_) {}
+  hideLoadingScreen();
   state.uid = user.uid;
   $("#user-name").textContent = user.displayName || user.email;
 

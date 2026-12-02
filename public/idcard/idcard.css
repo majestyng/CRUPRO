@@ -115,6 +115,7 @@ a { color: #667eea; font-weight: 600; }
 
 .page { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 24px; }
 .page.narrow { max-width: 560px; }
+.narrow-panel { max-width: 512px; width: 100%; margin: 24px auto; }
 
 .page-head > div > .muted { color: rgba(255, 255, 255, 0.88); }
 .panel .page-head > div > .muted { color: #64748b; }
@@ -328,12 +329,12 @@ fieldset:disabled { opacity: 0.85; }
   body.printing > :not(#print-area) { display: none !important; }
   #print-area { display: block !important; position: absolute; left: 0; top: 0; width: 100%; }
   body.print-cr80 .print-page { width: 85.6mm; height: 53.98mm; overflow: hidden; break-after: page; page-break-after: always; }
-  body.print-cr80 .print-page .card,
-  body.print-a4 .a4-cell .card { width: 100%; height: 100%; aspect-ratio: auto; box-shadow: none; border-radius: 0; }
-  body.print-a4 .a4-sheet {
-    width: 210mm; height: 297mm; padding: 24mm 14.4mm;
-    display: grid; grid-template-columns: 85.6mm 85.6mm; gap: 10mm; align-content: start;
-    break-after: page; page-break-after: always;
-  }
-  body.print-a4 .a4-cell { width: 85.6mm; height: 53.98mm; outline: 0.2mm dashed #555; outline-offset: 2mm; }
+  body.print-cr80 .print-page:last-child { break-after: auto; page-break-after: auto; }
+  body.print-cr80 .print-page .card { width: 100%; height: 100%; aspect-ratio: auto; box-shadow: none; border-radius: 0; }
 }
+
+/* Loading screen only for visitors resuming a session (avoids a pointless spinner). */
+.session-only { display: none; }
+html.resuming-session .session-only { display: flex; }
+html.resuming-session .no-session-only { display: none; }
+.otp-input { letter-spacing: 0.5em; font-size: 20px; font-weight: 700; text-align: center; }

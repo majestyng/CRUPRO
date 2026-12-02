@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex" />
   <title>My ID Card | Crawford University</title>
-  <link rel="stylesheet" href="/idcard/idcard.css" />
-  <script src="/idcard/vendor/qrcode.js"></script>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cruprosite-default-rtdb.firebaseio.com" crossorigin />
+  <link rel="modulepreload" href="/firebase-config.js" />
+  <link rel="modulepreload" href="/idcard/js/common.js" />
+  <link rel="stylesheet" href="/idcard/idcard.css?v=20261202" />
+  <script src="/idcard/vendor/qrcode.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -43,11 +47,9 @@
 
     <section id="approved" class="panel" hidden>
       <div class="actions no-print">
-        <button type="button" class="btn primary" id="print-cr80">Print ID Card</button>
-        <button type="button" class="btn" id="print-pdf">Download Print-Ready PDF</button>
-        <button type="button" class="btn" id="print-a4">A4 Sheet (PVC printers)</button>
+        <button type="button" class="btn primary" id="print-cr80">Print ID Card (front &amp; back)</button>
       </div>
-      <p class="hint no-print">To save a PDF, choose <strong>Save as PDF</strong> in the print dialog, set Margins to None, Scale to 100%, and turn off Headers and footers.</p>
+      <p class="hint no-print">Prints at actual card size (85.6 × 54 mm), front on page 1 and back on page 2. To save a PDF, choose <strong>Save as PDF</strong> in the print dialog, set Margins to None, Scale to 100%, and turn off Headers and footers.</p>
       <div class="cards">
         <div id="final-front"></div>
         <div id="final-back"></div>
@@ -59,7 +61,7 @@
 
     <section id="timeline" class="panel" hidden></section>
 
-    <form id="application" class="grid-2" novalidate>
+    <form id="application" class="grid-2" novalidate hidden>
       <div class="stack">
         <fieldset id="fields" class="stack">
           <div class="two">
@@ -152,6 +154,6 @@
     <p class="portal-dev-credit">Developed by <a href="https://majolat2000.vercel.app" target="_blank" rel="noopener noreferrer">Majesty ↗</a></p>
   </footer>
 
-  <script type="module" src="/idcard/js/dashboard.js?v=20261130-9"></script>
+  <script type="module" src="/idcard/js/dashboard.js?v=20261202"></script>
 </body>
 </html>

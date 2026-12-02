@@ -24,7 +24,10 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="/style.css?v=2.6" />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cruprosite-default-rtdb.firebaseio.com" crossorigin />
+  <link rel="modulepreload" href="/firebase-config.js" />
+  <link rel="stylesheet" href="/style.css?v=20261202" />
 </head>
 <body>
 
@@ -34,10 +37,11 @@
     <p style="margin-top: 1.25rem; font-weight: 500; font-size: 1.05rem;">Loading Birthday Wishes Sender...</p>
   </div>
   <script>
-    setTimeout(function() {
+    // Safety net only: auth.js removes this as soon as Firebase answers.
+    setTimeout(function () {
       var l = document.getElementById("auth-loading");
-      if (l) { l.style.display = "none"; l.remove(); }
-    }, 2000);
+      if (l) { l.remove(); document.getElementById("auth-section").classList.remove("hidden"); }
+    }, 6000);
   </script>
 
   <!-- ============ AUTH SECTION (SIGN IN ONLY) ============ -->
@@ -259,6 +263,7 @@
         <h2>🎉 Today's Birthdays</h2>
         <span id="todays-count" class="badge badge-today">0 today</span>
       </div>
+      <p class="card-description" id="auto-email-status">✉️ Birthday emails are sent automatically at 12:00am from info@crawfordpro.com.ng. WhatsApp wishes are sent manually below.</p>
       <div id="todays-birthdays">
         <p class="placeholder">No birthdays today.</p>
       </div>
@@ -354,8 +359,9 @@
   </footer>
 
   <!-- Firebase Modular Scripts -->
+  <script src="/password-toggle.js?v=20261202" defer></script>
   <script type="module" src="/firebase-config.js"></script>
-  <script type="module" src="/auth.js?v=2.6"></script>
-  <script type="module" src="/app.js?v=2.6"></script>
+  <script type="module" src="/auth.js?v=20261202"></script>
+  <script type="module" src="/app.js?v=20261202"></script>
 </body>
 </html>

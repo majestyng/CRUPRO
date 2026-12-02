@@ -1,19 +1,16 @@
-import {
-  auth,
-  isAdminUser,
-  signOut,
-} from "/idcard/js/common.js";
+import { auth, isAdminUser } from "/idcard/js/common.js";
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  sendPasswordResetEmail,
   updateProfile,
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
 
-const notice = document.getElementById("notice");
+// Base URL of the serverless API that sends OTP emails via Resend.
+const API_BASE = "https://crupro-mail.vercel.app";
+
 const loadingScreen = document.getElementById("loading-screen");
-const appElement = document.getElementById("app");
+const authPanel = document.getElementById("auth-panel");
 
 const AUTH_MESSAGES = {
   "auth/invalid-credential": "Invalid email or password.",
@@ -66,15 +63,17 @@ function passwordIsStrong(password) {
   return password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
 }
 
-// Show loading screen while checking auth state
-function showLoadingScreen() {
-  loadingScreen.hidden = false;
-  appElement.hidden = true;
+function markSession(active) {
+  try {
+    if (active) localStorage.setItem("idcard_session", "true");
+    else localStorage.removeItem("idcard_session");
+  } catch (_) {}
 }
 
-function hideLoadingScreen() {
+function showAuthForms() {
+  document.documentElement.classList.remove("resuming-session");
   loadingScreen.hidden = true;
-  appElement.hidden = false;
+  authPanel.hidden = false;
 }
 
 document.getElementById("form-login").addEventListener("submit", async (event) => {
@@ -84,6 +83,7 @@ document.getElementById("form-login").addEventListener("submit", async (event) =
   setBusy(form, true);
   try {
     await signInWithEmailAndPassword(auth, email.trim(), password);
+    markSession(true);
     window.location.href = "/idcard/dashboard/";
   } catch (error) {
     show(errorText(error));
@@ -102,6 +102,7 @@ document.getElementById("form-signup").addEventListener("submit", async (event) 
   try {
     const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
     await updateProfile(credential.user, { displayName: fullName.trim() });
+    markSession(true);
     window.location.href = "/idcard/dashboard/";
   } catch (error) {
     show(errorText(error));
@@ -109,67 +110,115 @@ document.getElementById("form-signup").addEventListener("submit", async (event) 
   }
 });
 
-document.getElementById("form-admin").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const { email, password } = Object.fromEntries(new FormData(form));
-  setBusy(form, true);
+// ============ Password reset by one-time code (Resend via serverless API) ============
+let resetEmail = "";
+
+async function postJson(path, body) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  let data = {};
   try {
-    const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
-    if (!isAdminUser(credential.user)) {
-      await signOut(auth);
-      show(`403 Forbidden: this email is not an authorised ID Card Unit Admin.`);
-      setBusy(form, false);
-      return;
-    }
-    window.location.href = "/idcard/admin/";
-  } catch (error) {
-    show(errorText(error));
-    setBusy(form, false);
+    data = await response.json();
+  } catch (_) {}
+  return { ok: response.ok, status: response.status, data };
+}
+
+async function requestCode(email) {
+  const { ok, data } = await postJson("/api/request-otp", { email });
+  if (!ok && data?.error === "rate_limited") {
+    throw new Error("Too many code requests. Please wait a few minutes and try again.");
   }
-});
+  if (!ok && data?.error) throw new Error(data.message || "Could not send the code. Please try again.");
+  if (!ok) throw new Error("Could not send the code. Please try again.");
+}
 
 document.getElementById("form-forgot").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   const { email } = Object.fromEntries(new FormData(form));
+  const trimmed = email.trim().toLowerCase();
   setBusy(form, true);
   try {
-    await sendPasswordResetEmail(auth, email.trim());
+    await requestCode(trimmed);
+    resetEmail = trimmed;
+    document.getElementById("otp-email-label").textContent = trimmed;
+    selectTab("otp");
+    show("If an account exists for that email, a 6-digit code is on its way. Check your inbox and spam folder.", "ok");
+    form.reset();
   } catch (error) {
-    if (error?.code === "auth/network-request-failed" || error?.code === "auth/too-many-requests") {
-      show(errorText(error));
-      setBusy(form, false);
-      return;
+    show(error.message);
+  } finally {
+    setBusy(form, false);
+  }
+});
+
+document.getElementById("resend-otp").addEventListener("click", async (event) => {
+  event.preventDefault();
+  if (!resetEmail) return selectTab("forgot");
+  try {
+    await requestCode(resetEmail);
+    show("A new code has been sent.", "ok");
+  } catch (error) {
+    show(error.message);
+  }
+});
+
+document.getElementById("form-otp").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const { code, password, confirmPassword } = Object.fromEntries(new FormData(form));
+  if (!/^\d{6}$/.test(code.trim())) return show("Enter the 6-digit code from your email.");
+  if (!passwordIsStrong(password)) return show(AUTH_MESSAGES["auth/weak-password"]);
+  if (password !== confirmPassword) return show("Passwords do not match.");
+  if (!resetEmail) return selectTab("forgot");
+
+  setBusy(form, true);
+  try {
+    const { ok, data } = await postJson("/api/verify-otp", {
+      email: resetEmail,
+      code: code.trim(),
+      password,
+    });
+    if (!ok) {
+      const messages = {
+        invalid_code: "That code is not correct. Check the email and try again.",
+        expired: "That code has expired. Request a new one.",
+        too_many_attempts: "Too many incorrect attempts. Request a new code.",
+        no_request: "No active code for this email. Request a new one.",
+      };
+      throw new Error(messages[data?.error] ?? data?.message ?? "Could not reset your password. Please try again.");
     }
+    form.reset();
+    selectTab("login");
+    show("Password reset. You can now sign in with your new password.", "ok");
+  } catch (error) {
+    show(error.message);
+  } finally {
+    setBusy(form, false);
   }
-  show("If an account exists for that email, a reset link is on its way. Check your inbox.", "ok");
-  setBusy(form, false);
-  form.reset();
 });
 
-// Show loading screen initially, hide after auth state check
-let firstCheck = true;
+// ============ Auth state ============
+// Staff only. Admins sign in at /idcard/admin.
 onAuthStateChanged(auth, (user) => {
-  if (firstCheck && user) {
-    // User is already signed in - hide loading screen and redirect
-    hideLoadingScreen();
+  if (user) {
+    markSession(true);
     window.location.replace(isAdminUser(user) ? "/idcard/admin/" : "/idcard/dashboard/");
-  } else if (firstCheck) {
-    // No user yet - still hide loading after check
-    hideLoadingScreen();
+    return;
   }
-  firstCheck = false;
+  markSession(false);
+  showAuthForms();
 });
 
-// Also handle navigation with tab parameter
+// Safety net: never leave the visitor staring at a spinner.
+setTimeout(() => {
+  if (!auth.currentUser) showAuthForms();
+}, 2500);
+
 const requested = new URLSearchParams(window.location.search).get("tab");
-if (requested && document.querySelector(`[data-tab-panel="${requested}"]`)) {
+if (requested && requested !== "otp" && document.querySelector(`[data-tab-panel="${requested}"]`)) {
   selectTab(requested);
 }
-
-// Initially hide app content, show loading screen
-document.addEventListener("DOMContentLoaded", () => {
-  loadingScreen.hidden = false;
-  appElement.hidden = true;
-});

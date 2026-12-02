@@ -1,0 +1,14 @@
+{
+  "name": "crupro-mail",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serverless mail API for Crawford University PRO Office: birthday email automation and ID card password-reset OTPs, sent via Resend from info@crawfordpro.com.ng",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "resend": "^4.0.1"
+  }
+}

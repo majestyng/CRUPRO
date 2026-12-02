@@ -91,7 +91,15 @@
       "audit": {
         ".read": "auth != null && (auth.token.email == 'folafeye@gmail.com' || auth.token.email == 'majolat2000@gmail.com')",
         ".write": "auth != null && (auth.token.email == 'folafeye@gmail.com' || auth.token.email == 'majolat2000@gmail.com')"
+      },
+      "passwordResets": {
+        ".read": false,
+        ".write": false
       }
+    },
+    "birthdayAutomation": {
+      ".read": "auth != null && (auth.token.email == 'folafeye@gmail.com' || auth.token.email == 'majolat2000@gmail.com')",
+      ".write": false
     }
   }
 }

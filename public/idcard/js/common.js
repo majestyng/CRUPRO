@@ -12,7 +12,7 @@ export const OTHER = "OTHER";
 export const DEPARTMENT_GROUPS = [
   {
     label: "Administrative / Non-Academic Units",
-    options: ["VC Office", "ID Card Unit", "Bursary", "Library", "Security"],
+    options: ["VC Office", "Registry", "Bursary", "Library", "Security"],
   },
   {
     label: "Academic Departments",
@@ -86,15 +86,15 @@ export function cardFrontHtml(d) {
   return `
     <div class="card card-front">
       <img class="bg" src="/idcard/templates/front-template.jpeg" alt="">
-      ${field("30.6%", "37.0%", d.surname, "3.15cqw", "max-width:38%")}
-      ${field("30.6%", "48.8%", d.otherNames, "2.85cqw", "max-width:38%")}
+      ${field("30.6%", "37.0%", d.surname, "3.15cqw", "max-width:44.5%")}
+      ${field("30.6%", "48.8%", d.otherNames, "2.85cqw", "max-width:44.5%")}
       ${field("30.6%", "59.8%", d.staffNumber, "2.95cqw")}
-      ${field("30.6%", "68.9%", d.designation, "2.85cqw", "max-width:38%")}
-      ${field("30.6%", "79.7%", d.department, "2.95cqw", "max-width:38%")}
+      ${field("30.6%", "68.9%", d.designation, "2.85cqw", "max-width:44.5%")}
+      ${field("30.6%", "79.7%", d.department, "2.95cqw", "max-width:44.5%")}
       <div class="sig" style="left:28.5%;top:88.0%;width:12.5%;height:7.5%">${d.signature ? `<img src="${esc(d.signature)}" alt="">` : ""}</div>
       ${field("60.0%", "91.3%", d.issuedDate ?? "", "2.55cqw", "letter-spacing:0.06em")}
       ${field("87.3%", "91.2%", d.bloodGroup ?? "", "2.95cqw", "letter-spacing:0.06em")}
-      <div class="photo" style="left:69.8%;top:34.1%;width:19.8%;height:45.4%">${d.photo ? `<img src="${esc(d.photo)}" alt="">` : `<span>PHOTO</span>`}</div>
+      <div class="photo" style="left:76.6%;top:34.1%;width:19.8%;height:45.4%">${d.photo ? `<img src="${esc(d.photo)}" alt="">` : `<span>PHOTO</span>`}</div>
     </div>`;
 }
 
@@ -108,7 +108,8 @@ export function cardBackHtml(qr) {
     </div>`;
 }
 
-export function printCardSheet(data, qr, layout = "cr80") {
+// Single print format: CR80 card size (85.6 x 53.98 mm), one side per page — page 1 front, page 2 back.
+export function printCardSheet(data, qr) {
   let area = document.getElementById("print-area");
   if (!area) {
     area = document.createElement("div");
@@ -116,25 +117,18 @@ export function printCardSheet(data, qr, layout = "cr80") {
     area.setAttribute("aria-hidden", "true");
     document.body.append(area);
   }
-  if (layout === "a4") {
-    const fronts = Array.from({ length: 4 }, () => `<div class="a4-cell">${cardFrontHtml(data)}</div>`).join("");
-    const backs = Array.from({ length: 4 }, () => `<div class="a4-cell">${cardBackHtml(qr)}</div>`).join("");
-    area.innerHTML = `<section class="a4-sheet">${fronts}</section><section class="a4-sheet">${backs}</section>`;
-  } else {
-    area.innerHTML = `<div class="print-page">${cardFrontHtml(data)}</div><div class="print-page">${cardBackHtml(qr)}</div>`;
-  }
+  area.innerHTML = `<div class="print-page">${cardFrontHtml(data)}</div><div class="print-page">${cardBackHtml(qr)}</div>`;
 
   const pageRule = document.createElement("style");
   pageRule.id = "print-page-rule";
-  pageRule.textContent =
-    layout === "a4" ? "@page { size: A4; margin: 0; }" : "@page { size: 85.6mm 53.98mm; margin: 0; }";
+  pageRule.textContent = "@page { size: 85.6mm 53.98mm; margin: 0; }";
   document.head.append(pageRule);
-  document.body.classList.add("printing", layout === "a4" ? "print-a4" : "print-cr80");
+  document.body.classList.add("printing", "print-cr80");
 
   window.addEventListener(
     "afterprint",
     () => {
-      document.body.classList.remove("printing", "print-a4", "print-cr80");
+      document.body.classList.remove("printing", "print-cr80");
       pageRule.remove();
       area.innerHTML = "";
     },
@@ -191,9 +185,7 @@ export function loadImage(src) {
   });
 }
 
-// Text replacements for "Registry" / "Office of the Registrar" -> "ID Card Unit"
+// Kept for backwards compatibility: option and group labels are now used verbatim.
 export function replaceRegistry(text) {
-  return text
-    .replace(/Office of the Registrar/gi, "ID Card Unit")
-    .replace(/Registry/gi, "ID Card Unit");
+  return text;
 }
