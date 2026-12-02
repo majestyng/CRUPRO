@@ -24,6 +24,8 @@ const state = { apps: {}, selectedUid: null, audit: {}, card: null, listening: f
 const loadingScreen = $("#loading-screen");
 const adminApp = $("#admin-app");
 const adminLogin = $("#admin-login");
+// True while the admin form is signing in, so the auth listener does not redirect a non-admin mid-check.
+let adminLoginPending = false;
 
 function showLoadingScreen() {
   loadingScreen.hidden = false;
@@ -38,13 +40,11 @@ function showLogin(message) {
   $("#admin-email").hidden = true;
   $("#sign-out").hidden = true;
   const el = $("#login-notice");
+  // Without a message, leave any existing notice (e.g. a 403) in place.
   if (message) {
     el.hidden = false;
     el.className = "notice error";
     el.textContent = message;
-  } else {
-    el.hidden = true;
-    el.textContent = "";
   }
 }
 
@@ -366,6 +366,7 @@ function bind() {
     const form = event.currentTarget;
     const { email, password } = Object.fromEntries(new FormData(form));
     form.querySelectorAll("button, input").forEach((el) => (el.disabled = true));
+    adminLoginPending = true;
     try {
       const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
       if (!isAdminUser(credential.user)) {
@@ -384,6 +385,7 @@ function bind() {
       };
       showLogin(map[error?.code] ?? "Something went wrong. Please try again.");
     } finally {
+      adminLoginPending = false;
       form.querySelectorAll("button, input").forEach((el) => (el.disabled = false));
     }
   });
@@ -398,6 +400,7 @@ onAuthStateChanged(auth, (user) => {
     return;
   }
   if (!isAdminUser(user)) {
+    if (adminLoginPending) return; // the form handler signs them out and shows 403
     // A staff member is signed in — send them to their own dashboard.
     window.location.replace("/idcard/dashboard/");
     return;
@@ -417,4 +420,3 @@ onAuthStateChanged(auth, (user) => {
   });
 });
 
-$("#filter-status").addEventListener("change", () => renderQueue());

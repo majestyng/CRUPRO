@@ -48,13 +48,14 @@ module.exports = async function handler(req, res) {
       await node.update({ codeHash: null, expiresAt: null });
       return res.status(400).json({ error: "expired" });
     }
-    if ((record.attempts ?? 0) >= MAX_ATTEMPTS) {
+    // Count this attempt atomically BEFORE checking, so parallel guesses cannot bypass the limit.
+    const tx = await node.child("attempts").transaction((n) => (n ?? 0) + 1);
+    if (tx.snapshot.val() > MAX_ATTEMPTS) {
       await node.update({ codeHash: null, expiresAt: null });
       return res.status(400).json({ error: "too_many_attempts" });
     }
 
     if (!safeEqual(hashCode(code, email), record.codeHash)) {
-      await node.update({ attempts: (record.attempts ?? 0) + 1 });
       return res.status(400).json({ error: "invalid_code" });
     }
 

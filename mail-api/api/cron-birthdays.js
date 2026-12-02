@@ -37,6 +37,20 @@ function parseMonthDay(value) {
   return null;
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Resend allows ~2 requests/second by default; pace sends and retry once on rate limiting.
+async function sendWithRetry(message) {
+  try {
+    return await sendMail(message);
+  } catch (error) {
+    const text = `${error.message} ${JSON.stringify(error.details ?? {})}`.toLowerCase();
+    if (!/rate|too many|429/.test(text)) throw error;
+    await sleep(2000);
+    return sendMail(message);
+  }
+}
+
 function defaultWish(name) {
   return `Happy Birthday, ${name}! 🎂🎉\n\nWishing you a joyful and blessed birthday! May your new year be filled with abundant success, sound health, divine favor, and happiness.\n\nWith love from Crawford University's PRO Office ❤️`;
 }
@@ -84,13 +98,14 @@ module.exports = async function handler(req, res) {
 
       try {
         const { subject, html, text } = birthdayEmail(contact.name, wishFor(contact));
-        await sendMail({ to: contact.email, subject, html, text });
+        await sendWithRetry({ to: contact.email, subject, html, text });
         await db.ref(`contacts/${id}`).update({
           lastWishedYear: today.year,
           lastWishedAt: Date.now(),
           lastWishedType: "email-auto",
         });
         summary.sent += 1;
+        await sleep(600);
       } catch (error) {
         console.error(`Birthday email failed for ${contact.email}:`, error);
         summary.failed.push({ email: contact.email, reason: error.message });

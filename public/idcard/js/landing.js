@@ -11,6 +11,8 @@ import {
 const API_BASE = "https://crupro-mail.vercel.app";
 
 const loadingScreen = document.getElementById("loading-screen");
+// True while a sign-in/sign-up is running, so the auth listener does not redirect mid-request.
+let authBusy = false;
 const authPanel = document.getElementById("auth-panel");
 
 const AUTH_MESSAGES = {
@@ -82,11 +84,13 @@ document.getElementById("form-login").addEventListener("submit", async (event) =
   const form = event.currentTarget;
   const { email, password } = Object.fromEntries(new FormData(form));
   setBusy(form, true);
+  authBusy = true;
   try {
-    await signInWithEmailAndPassword(auth, email.trim(), password);
+    const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
     markSession(true);
-    window.location.href = "/idcard/dashboard/";
+    window.location.href = isAdminUser(credential.user) ? "/idcard/admin/" : "/idcard/dashboard/";
   } catch (error) {
+    authBusy = false;
     show(errorText(error));
     setBusy(form, false);
   }
@@ -100,12 +104,14 @@ document.getElementById("form-signup").addEventListener("submit", async (event) 
   if (!passwordIsStrong(password)) return show(AUTH_MESSAGES["auth/weak-password"]);
   if (password !== confirmPassword) return show("Passwords do not match.");
   setBusy(form, true);
+  authBusy = true;
   try {
     const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
     await updateProfile(credential.user, { displayName: fullName.trim() });
     markSession(true);
     window.location.href = "/idcard/dashboard/";
   } catch (error) {
+    authBusy = false;
     show(errorText(error));
     setBusy(form, false);
   }
@@ -137,7 +143,7 @@ async function requestCode(email) {
   } catch (_) {
     throw new ApiUnavailable();
   }
-  if (result.status === 404 || result.status >= 502) throw new ApiUnavailable();
+  if (result.status === 404 || result.status >= 500) throw new ApiUnavailable();
   const { ok, data } = result;
   if (!ok && data?.error === "rate_limited") {
     throw new Error("Too many code requests. Please wait a few minutes and try again.");
@@ -182,7 +188,7 @@ document.getElementById("resend-otp").addEventListener("click", async (event) =>
     await requestCode(resetEmail);
     show("A new code has been sent.", "ok");
   } catch (error) {
-    show(error.message);
+    show(error.message || "Could not send the code. Please try again.");
   }
 });
 
@@ -225,6 +231,7 @@ document.getElementById("form-otp").addEventListener("submit", async (event) => 
 // Staff only. Admins sign in at /idcard/admin.
 onAuthStateChanged(auth, (user) => {
   if (user) {
+    if (authBusy) return; // the form handler is redirecting itself
     markSession(true);
     window.location.replace(isAdminUser(user) ? "/idcard/admin/" : "/idcard/dashboard/");
     return;
